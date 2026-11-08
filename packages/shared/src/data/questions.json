@@ -1,0 +1,692 @@
+[
+  {
+    "id": "starter_v1_multiple_choice_1",
+    "type": "multipleChoice",
+    "skillCategory": "goi",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "学校（がっこう） có nghĩa là gì?",
+    "options": [
+      "Bệnh viện",
+      "Trường học",
+      "Nhà ga",
+      "Thư viện"
+    ],
+    "correctOptionIndex": 1,
+    "explanation": "学校（がっこう） nghĩa là trường học."
+  },
+  {
+    "id": "starter_v1_multiple_choice_2",
+    "type": "multipleChoice",
+    "skillCategory": "goi",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "水（みず） có nghĩa là gì?",
+    "options": [
+      "Nước",
+      "Lửa",
+      "Cây",
+      "Núi"
+    ],
+    "correctOptionIndex": 0,
+    "explanation": "水（みず） nghĩa là nước."
+  },
+  {
+    "id": "starter_v1_multiple_choice_3",
+    "type": "multipleChoice",
+    "skillCategory": "goi",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "先生（せんせい） là ai?",
+    "options": [
+      "Học sinh",
+      "Giáo viên",
+      "Bạn bè",
+      "Bác sĩ"
+    ],
+    "correctOptionIndex": 1,
+    "explanation": "先生（せんせい） là cách gọi thầy cô hoặc giáo viên."
+  },
+  {
+    "id": "starter_v1_multiple_choice_4",
+    "type": "multipleChoice",
+    "skillCategory": "goi",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "猫（ねこ） có nghĩa là con gì?",
+    "options": [
+      "Chó",
+      "Chim",
+      "Mèo",
+      "Cá"
+    ],
+    "correctOptionIndex": 2,
+    "explanation": "猫（ねこ） nghĩa là con mèo."
+  },
+  {
+    "id": "starter_v1_multiple_choice_5",
+    "type": "multipleChoice",
+    "skillCategory": "goi",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "食べる（たべる） có nghĩa là gì?",
+    "options": [
+      "Uống",
+      "Ăn",
+      "Ngủ",
+      "Đi"
+    ],
+    "correctOptionIndex": 1,
+    "explanation": "食べる（たべる） là động từ “ăn”."
+  },
+  {
+    "id": "starter_v1_listening_1",
+    "type": "listening",
+    "skillCategory": "choukai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Nghe và nhập lời chào buổi sáng bằng tiếng Nhật.",
+    "expectedText": "おはようございます"
+  },
+  {
+    "id": "starter_v1_listening_2",
+    "type": "listening",
+    "skillCategory": "choukai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Nghe và nhập từ tiếng Nhật có nghĩa là “cảm ơn”.",
+    "expectedText": "ありがとう"
+  },
+  {
+    "id": "starter_v1_listening_3",
+    "type": "listening",
+    "skillCategory": "choukai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Nghe và nhập từ tiếng Nhật có nghĩa là “nước”.",
+    "expectedText": "みず"
+  },
+  {
+    "id": "starter_v1_listening_4",
+    "type": "listening",
+    "skillCategory": "choukai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Nghe và nhập từ tiếng Nhật có nghĩa là “con mèo”.",
+    "expectedText": "ねこ"
+  },
+  {
+    "id": "starter_v1_listening_5",
+    "type": "listening",
+    "skillCategory": "choukai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Nghe và nhập lời chào “xin chào” bằng tiếng Nhật.",
+    "expectedText": "こんにちは"
+  },
+  {
+    "id": "starter_v1_grammar_arrange_1",
+    "type": "grammarArrange",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Sắp xếp thành câu: Tôi là học sinh.",
+    "jumbledWords": [
+      "です",
+      "わたし",
+      "がくせい",
+      "は"
+    ],
+    "correctOrder": [
+      "わたし",
+      "は",
+      "がくせい",
+      "です"
+    ]
+  },
+  {
+    "id": "starter_v1_grammar_arrange_2",
+    "type": "grammarArrange",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Sắp xếp thành câu: Tôi ăn cơm.",
+    "jumbledWords": [
+      "ごはんを",
+      "たべます",
+      "わたしは"
+    ],
+    "correctOrder": [
+      "わたしは",
+      "ごはんを",
+      "たべます"
+    ]
+  },
+  {
+    "id": "starter_v1_grammar_arrange_3",
+    "type": "grammarArrange",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Sắp xếp thành câu: Tôi đi đến trường.",
+    "jumbledWords": [
+      "いきます",
+      "がっこうへ",
+      "わたしは"
+    ],
+    "correctOrder": [
+      "わたしは",
+      "がっこうへ",
+      "いきます"
+    ]
+  },
+  {
+    "id": "starter_v1_grammar_arrange_4",
+    "type": "grammarArrange",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Sắp xếp thành câu: Đây là quyển sách.",
+    "jumbledWords": [
+      "ほんです",
+      "これは"
+    ],
+    "correctOrder": [
+      "これは",
+      "ほんです"
+    ]
+  },
+  {
+    "id": "starter_v1_grammar_arrange_5",
+    "type": "grammarArrange",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Sắp xếp thành câu: Hôm nay trời đẹp.",
+    "jumbledWords": [
+      "いいです",
+      "きょうは",
+      "てんきが"
+    ],
+    "correctOrder": [
+      "きょうは",
+      "てんきが",
+      "いいです"
+    ]
+  },
+  {
+    "id": "starter_v1_fill_in_blank_1",
+    "type": "fillInBlank",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "わたし ___ がくせいです。 (Tôi là học sinh.)",
+    "sentenceWithBlank": "わたし ___ がくせいです。",
+    "options": [
+      "を",
+      "は",
+      "に",
+      "で"
+    ],
+    "correctOptionIndex": 1,
+    "explanation": "は đánh dấu chủ đề: “Tôi thì là học sinh”."
+  },
+  {
+    "id": "starter_v1_fill_in_blank_2",
+    "type": "fillInBlank",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "みず ___ のみます。 (Tôi uống nước.)",
+    "sentenceWithBlank": "みず ___ のみます。",
+    "options": [
+      "を",
+      "は",
+      "へ",
+      "と"
+    ],
+    "correctOptionIndex": 0,
+    "explanation": "を đánh dấu tân ngữ trực tiếp của động từ のみます (uống)."
+  },
+  {
+    "id": "starter_v1_fill_in_blank_3",
+    "type": "fillInBlank",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "がっこう ___ いきます。 (Tôi đi đến trường.)",
+    "sentenceWithBlank": "がっこう ___ いきます。",
+    "options": [
+      "を",
+      "で",
+      "へ",
+      "と"
+    ],
+    "correctOptionIndex": 2,
+    "explanation": "へ chỉ hướng di chuyển đến trường."
+  },
+  {
+    "id": "starter_v1_fill_in_blank_4",
+    "type": "fillInBlank",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "これは わたし ___ ほんです。 (Đây là sách của tôi.)",
+    "sentenceWithBlank": "これは わたし ___ ほんです。",
+    "options": [
+      "の",
+      "に",
+      "を",
+      "へ"
+    ],
+    "correctOptionIndex": 0,
+    "explanation": "の nối hai danh từ để chỉ sở hữu: sách của tôi."
+  },
+  {
+    "id": "starter_v1_fill_in_blank_5",
+    "type": "fillInBlank",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "まいにち にほんご ___ べんきょうします。 (Hằng ngày tôi học tiếng Nhật.)",
+    "sentenceWithBlank": "まいにち にほんご ___ べんきょうします。",
+    "options": [
+      "に",
+      "を",
+      "へ",
+      "の"
+    ],
+    "correctOptionIndex": 1,
+    "explanation": "を đánh dấu đối tượng được học: tiếng Nhật."
+  },
+  {
+    "id": "starter_v1_kanji_writing_1",
+    "type": "kanjiWriting",
+    "skillCategory": "kanji",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Hãy viết chữ Kanji có nghĩa là “mặt trời / ngày”.",
+    "kanji": "日"
+  },
+  {
+    "id": "starter_v1_kanji_writing_2",
+    "type": "kanjiWriting",
+    "skillCategory": "kanji",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Hãy viết chữ Kanji có nghĩa là “mặt trăng / tháng”.",
+    "kanji": "月"
+  },
+  {
+    "id": "starter_v1_kanji_writing_3",
+    "type": "kanjiWriting",
+    "skillCategory": "kanji",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Hãy viết chữ Kanji có nghĩa là “núi”.",
+    "kanji": "山"
+  },
+  {
+    "id": "starter_v1_kanji_writing_4",
+    "type": "kanjiWriting",
+    "skillCategory": "kanji",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Hãy viết chữ Kanji có nghĩa là “sông”.",
+    "kanji": "川"
+  },
+  {
+    "id": "starter_v1_kanji_writing_5",
+    "type": "kanjiWriting",
+    "skillCategory": "kanji",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Hãy viết chữ Kanji có nghĩa là “cây”.",
+    "kanji": "木"
+  },
+  {
+    "id": "starter_v1_verb_conjugation_1",
+    "type": "verbConjugation",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "ăn",
+    "stem": "食べ",
+    "baseForm": "食べる",
+    "forms": {
+      "masu": "食べます",
+      "te": "食べて",
+      "nai": "食べない",
+      "ta": "食べた"
+    }
+  },
+  {
+    "id": "starter_v1_verb_conjugation_2",
+    "type": "verbConjugation",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "uống",
+    "stem": "飲み",
+    "baseForm": "飲む",
+    "forms": {
+      "masu": "飲みます",
+      "te": "飲んで",
+      "nai": "飲まない",
+      "ta": "飲んだ"
+    }
+  },
+  {
+    "id": "starter_v1_verb_conjugation_3",
+    "type": "verbConjugation",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "đi",
+    "stem": "行き",
+    "baseForm": "行く",
+    "forms": {
+      "masu": "行きます",
+      "te": "行って",
+      "nai": "行かない",
+      "ta": "行った"
+    }
+  },
+  {
+    "id": "starter_v1_verb_conjugation_4",
+    "type": "verbConjugation",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "xem",
+    "stem": "見",
+    "baseForm": "見る",
+    "forms": {
+      "masu": "見ます",
+      "te": "見て",
+      "nai": "見ない",
+      "ta": "見た"
+    }
+  },
+  {
+    "id": "starter_v1_verb_conjugation_5",
+    "type": "verbConjugation",
+    "skillCategory": "bunpou",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "viết",
+    "stem": "書き",
+    "baseForm": "書く",
+    "forms": {
+      "masu": "書きます",
+      "te": "書いて",
+      "nai": "書かない",
+      "ta": "書いた"
+    }
+  },
+  {
+    "id": "starter_v1_reading_passage_1",
+    "type": "readingPassage",
+    "skillCategory": "dokkai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Giới thiệu về Sakura",
+    "content": "私（わたし）はさくらです。学生（がくせい）です。毎日（まいにち）学校（がっこう）へ行（い）きます。本（ほん）が好（す）きです。",
+    "questions": [
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Người viết tên là gì?",
+        "options": [
+          "Yuki",
+          "Sakura",
+          "Ken",
+          "Aoi"
+        ],
+        "correctOptionIndex": 1
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Sakura là ai?",
+        "options": [
+          "Giáo viên",
+          "Bác sĩ",
+          "Học sinh",
+          "Đầu bếp"
+        ],
+        "correctOptionIndex": 2
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Sakura thích gì?",
+        "options": [
+          "Sách",
+          "Âm nhạc",
+          "Bóng đá",
+          "Mèo"
+        ],
+        "correctOptionIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "starter_v1_reading_passage_2",
+    "type": "readingPassage",
+    "skillCategory": "dokkai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Lịch sinh hoạt trong tuần",
+    "content": "今日（きょう）は月曜日（げつようび）です。火曜日（かようび）と木曜日（もくようび）にテニスをします。午後（ごご）三時（さんじ）から五時（ごじ）までです。",
+    "questions": [
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Hôm nay là thứ mấy?",
+        "options": [
+          "Thứ hai",
+          "Thứ ba",
+          "Thứ năm",
+          "Thứ bảy"
+        ],
+        "correctOptionIndex": 0
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Bạn ấy chơi tennis vào những ngày nào?",
+        "options": [
+          "Thứ hai và thứ tư",
+          "Thứ ba và thứ năm",
+          "Thứ sáu và thứ bảy",
+          "Chủ nhật"
+        ],
+        "correctOptionIndex": 1
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Bạn ấy chơi tennis từ mấy giờ đến mấy giờ?",
+        "options": [
+          "1 giờ đến 3 giờ",
+          "2 giờ đến 4 giờ",
+          "3 giờ đến 5 giờ",
+          "5 giờ đến 7 giờ"
+        ],
+        "correctOptionIndex": 2
+      }
+    ]
+  },
+  {
+    "id": "starter_v1_reading_passage_3",
+    "type": "readingPassage",
+    "skillCategory": "dokkai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Bữa trưa ở trường",
+    "content": "今日（きょう）の昼（ひる）ご飯（はん）はご飯（はん）とみそ汁（しる）です。デザートはりんごです。とてもおいしいです。",
+    "questions": [
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Bữa trưa có món gì?",
+        "options": [
+          "Bánh mì và sữa",
+          "Cơm và canh miso",
+          "Mì ramen",
+          "Sushi"
+        ],
+        "correctOptionIndex": 1
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Món tráng miệng là gì?",
+        "options": [
+          "Chuối",
+          "Cam",
+          "Táo",
+          "Kem"
+        ],
+        "correctOptionIndex": 2
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Người viết thấy món ăn thế nào?",
+        "options": [
+          "Rất ngon",
+          "Không ngon",
+          "Quá cay",
+          "Đắt tiền"
+        ],
+        "correctOptionIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "starter_v1_reading_passage_4",
+    "type": "readingPassage",
+    "skillCategory": "dokkai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Cuối tuần của Takeshi",
+    "content": "たけしさんは日曜日（にちようび）に図書館（としょかん）へ行（い）きます。日本語（にほんご）の本（ほん）を読（よ）みます。午後（ごご）家（いえ）へ帰（かえ）ります。",
+    "questions": [
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Takeshi đi đâu vào Chủ nhật?",
+        "options": [
+          "Công viên",
+          "Thư viện",
+          "Nhà ga",
+          "Trường học"
+        ],
+        "correctOptionIndex": 1
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Takeshi đọc sách gì?",
+        "options": [
+          "Sách tiếng Nhật",
+          "Sách toán",
+          "Truyện tranh",
+          "Báo"
+        ],
+        "correctOptionIndex": 0
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Takeshi về nhà vào lúc nào?",
+        "options": [
+          "Buổi sáng",
+          "Buổi trưa",
+          "Buổi chiều",
+          "Buổi tối"
+        ],
+        "correctOptionIndex": 2
+      }
+    ]
+  },
+  {
+    "id": "starter_v1_reading_passage_5",
+    "type": "readingPassage",
+    "skillCategory": "dokkai",
+    "difficultyLevel": 1,
+    "version": 1,
+    "text": "Mua sắm ở cửa hàng",
+    "content": "はなこさんは店（みせ）でりんごを三（みっ）つ買（か）いました。りんごは一（ひと）つ百円（ひゃくえん）です。",
+    "questions": [
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Hanako mua gì?",
+        "options": [
+          "Cam",
+          "Táo",
+          "Bánh mì",
+          "Sữa"
+        ],
+        "correctOptionIndex": 1
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Hanako mua bao nhiêu quả?",
+        "options": [
+          "Một quả",
+          "Hai quả",
+          "Ba quả",
+          "Bốn quả"
+        ],
+        "correctOptionIndex": 2
+      },
+      {
+        "type": "multipleChoice",
+        "skillCategory": "dokkai",
+        "difficultyLevel": 1,
+        "version": 1,
+        "text": "Một quả táo giá bao nhiêu?",
+        "options": [
+          "50 yên",
+          "100 yên",
+          "200 yên",
+          "300 yên"
+        ],
+        "correctOptionIndex": 1
+      }
+    ]
+  }
+]

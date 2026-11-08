@@ -1,0 +1,378 @@
+import 'reflect-metadata';
+import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { readdir, readFile, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import { projectRoot } from '../apps/api/src/paths';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../apps/api/src/app';
+import { Database } from '../apps/api/src/database';
+import type { INestApplication } from '@nestjs/common';
+let app: INestApplication,
+  db: Database,
+  agent: ReturnType<typeof request.agent>,
+  other: ReturnType<typeof request.agent>,
+  csrf = '',
+  otherCsrf = '',
+  userId = '';
+const profile = {
+  principalName: 'Trinh',
+  schoolName: 'Sakura test',
+  entryLevel: 'new',
+  dailyGoal: 10,
+};
+const write = (url: string, body: any) =>
+  agent
+    .post('/api' + url)
+    .set('x-csrf-token', csrf)
+    .send(body);
+beforeAll(async () => {
+  process.env.NODE_ENV = 'test';
+  app = await createApp('mongodb://127.0.0.1:27017/learnjp_test_' + Date.now() + '?replicaSet=rs0');
+  db = app.get(Database);
+  agent = request.agent(app.getHttpServer());
+  other = request.agent(app.getHttpServer());
+  const a = await agent
+    .post('/api/auth/register')
+    .send({ ...profile, email: 'a@example.test', password: 'secure-password-123' });
+  expect(a.status).toBe(201);
+  csrf = a.body.csrf;
+  userId = a.body.user.id;
+  const b = await other
+    .post('/api/auth/register')
+    .send({ ...profile, email: 'b@example.test', password: 'secure-password-123' });
+  otherCsrf = b.body.csrf;
+});
+afterAll(async () => {
+  if (db) await db.connection.dropDatabase();
+  await app?.close();
+});
+describe('NestJS với MongoDB replica set thực', () => {
+  it('health và 35 câu, 10 bài được seed không lộ đáp án', async () => {
+    expect((await request(app.getHttpServer()).get('/api/health')).body.database).toBe('mongodb');
+    const cat = await agent.get('/api/catalog');
+    expect(cat.body.flatMap((u: any) => u.lessons)).toHaveLength(10);
+    expect(cat.body[0].lessons[0].questions[0]).not.toHaveProperty('correctIndex');
+    expect(await db.questions.countDocuments()).toBe(35);
+  });
+  it('cookie HttpOnly và API riêng tư từ chối truy cập ẩn danh/CSRF', async () => {
+    expect((await request(app.getHttpServer()).get('/api/school')).status).toBe(401);
+    expect((await agent.post('/api/school/action').send({})).status).toBe(403);
+    const me = await agent.get('/api/auth/me');
+    expect(me.body.user.id).toBe(userId);
+  });
+  it('không cấp admin từ payload đăng ký và từ chối API admin', async () => {
+    expect((await agent.get('/api/admin/stats')).status).toBe(403);
+    expect((await db.users.findById(userId)).role).toBe('player');
+  });
+  it('reading the current session repeatedly does not consume authentication write limits', async () => {
+    for (let i = 0; i < 55; i++) expect((await agent.get('/api/auth/me')).status).toBe(200);
+  });
+  it('học bài, thưởng một lần và không thưởng lại khi học lại', async () => {
+    const cat = await db.catalogs.findById('n5').lean();
+    const lesson = cat.units[0].lessons[0];
+    for (let repeat = 0; repeat < 2; repeat++) {
+      let s = (await write('/sessions', { activity: 'lesson', level: 1, lessonId: lesson.id }))
+        .body;
+      for (let i = 0; i < lesson.questions.length; i++) {
+        const r = await write('/sessions/' + s.id + '/answer', {
+          index: i,
+          answer: lesson.questions[i].correctIndex,
+        });
+        expect(r.status, r.text).toBe(201);
+      }
+      const op = randomUUID(),
+        r = await write('/sessions/' + s.id + '/finish', { operationId: op });
+      expect(r.status, r.text).toBe(201);
+      expect(r.body.extra.reward.gold).toBe(repeat === 0 ? 50 : 0);
+      const retry = await write('/sessions/' + s.id + '/finish', { operationId: op });
+      expect(retry.body).toEqual(r.body);
+    }
+    const school = await db.school(userId);
+    expect(school.gold).toBe(150);
+    expect(school.lessons).toHaveLength(1);
+  });
+  it('mở đất đúng một lần, xung đột version không ghi đè', async () => {
+    const s = await db.school(userId),
+      op = randomUUID();
+    const payload = { version: s.version, operationId: op, action: { kind: 'plot', plot: 5 } };
+    const r = await write('/school/action', payload);
+    expect(r.status, r.text).toBe(201);
+    const retry = await write('/school/action', payload);
+    expect(retry.body).toEqual(r.body);
+    expect(
+      (
+        await write('/school/action', {
+          ...payload,
+          operationId: randomUUID(),
+          action: {
+            kind: 'place',
+            placement: { id: 'flowers1', kind: 'flowers', x: 8, y: 8, rotated: false },
+          },
+        })
+      ).status,
+    ).toBe(409);
+    expect((await db.school(userId)).gold).toBe(100);
+  });
+  it('hai thao tác cùng version chỉ một thao tác được ghi', async () => {
+    const s = await db.school(userId);
+    const payload = (x: number) => ({
+      version: s.version,
+      operationId: randomUUID(),
+      action: {
+        kind: 'place',
+        placement: { id: randomUUID(), kind: 'flowers', x, y: 8, rotated: false },
+      },
+    });
+    const rs = await Promise.all([
+      write('/school/action', payload(8)),
+      write('/school/action', payload(9)),
+    ]);
+    expect(rs.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await db.school(userId)).gold).toBe(90);
+  });
+  it('server chấm vượt rào, khóa câu, thưởng và trả lại kết quả khi gửi trùng', async () => {
+    const s = (await write('/sessions', { activity: 'runner', level: 1 })).body;
+    expect(s.question).not.toHaveProperty('answer');
+    const doc = await db.games.findById(s.id).lean();
+    for (let i = 0; i < 8; i++) {
+      const r = await write('/sessions/' + s.id + '/answer', {
+        index: i,
+        answer: doc.questions[i].answer,
+      });
+      expect(r.status, r.text).toBe(201);
+    }
+    const op = randomUUID();
+    const r = await write('/sessions/' + s.id + '/finish', { operationId: op });
+    expect(r.body.extra.reward).toEqual({ gold: 72, wood: 36, knowledge: 8, xp: 30 });
+    const repeat = await write('/sessions/' + s.id + '/finish', { operationId: randomUUID() });
+    expect(repeat.body.extra).toEqual(r.body.extra);
+    expect((await db.school(userId)).history.filter((h) => h.sessionId === s.id)).toHaveLength(1);
+    expect((await write('/sessions/' + s.id + '/answer', { index: 0, answer: 0 })).status).toBe(
+      409,
+    );
+  });
+  it('không truy cập phiên của người dùng khác', async () => {
+    const session = (await write('/sessions', { activity: 'quiz', level: 1 })).body;
+    expect((await other.get('/api/sessions/' + session.id)).status).toBe(404);
+    const s = await other.get('/api/school');
+    expect(s.body.gold).toBe(100);
+    expect(s.body.ownerId).not.toBe(userId);
+  });
+  it('tất cả hoạt động tạo được phiên đúng loại nội dung', async () => {
+    for (const activity of [
+      'catch',
+      'arrange',
+      'verb',
+      'locker',
+      'drawing',
+      'listening',
+      'dialogue',
+      'reading',
+      'quiz',
+    ]) {
+      const r = await write('/sessions', { activity, level: 1 });
+      expect(r.status, activity + ': ' + r.text).toBe(201);
+      expect(r.body.total).toBeGreaterThan(0);
+      expect(r.body.question.id).toBeTruthy();
+    }
+  });
+  it('thi thử đúng 25 câu và deadline không thay đổi khi reload', async () => {
+    const r = await write('/sessions', { activity: 'exam', level: 1 });
+    expect(r.status, r.text).toBe(201);
+    expect(r.body.total).toBe(25);
+    expect(r.body.questions).toHaveLength(25);
+    const restore = await agent.get('/api/sessions/' + r.body.id);
+    expect(restore.body.expiresAt).toBe(r.body.expiresAt);
+    expect(
+      (await write('/sessions/' + r.body.id + '/finish', { operationId: randomUUID() })).status,
+    ).toBe(201);
+  });
+  it('tệp riêng tư kiểm tra ownership, admin phản hồi có version', async () => {
+    const r = await agent
+      .post('/api/support')
+      .set('x-csrf-token', csrf)
+      .field('operationId', randomUUID())
+      .field('title', 'Lỗi hiển thị')
+      .field('body', 'Tôi muốn hỏi về bản đồ trường học.')
+      .attach('files', Buffer.from('diagnostic text'), 'notes.txt');
+    expect(r.status, r.text).toBe(201);
+    const list = await agent.get('/api/support');
+    const ticket = list.body[0];
+    expect(ticket.attachments[0]).not.toHaveProperty('key');
+    expect(
+      (await other.get('/api/support/' + ticket._id + '/files/' + ticket.attachments[0].id)).status,
+    ).toBe(404);
+    expect(
+      (await agent.get('/api/support/' + ticket._id + '/files/' + ticket.attachments[0].id)).text,
+    ).toBe('diagnostic text');
+    await db.users.updateOne({ _id: userId }, { $set: { role: 'admin' } });
+    const reply = await agent
+      .put('/api/admin/tickets/' + ticket._id)
+      .set('x-csrf-token', csrf)
+      .send({ response: 'Chúng tôi đã nhận và kiểm tra.', version: 0 });
+    expect(reply.status, reply.text).toBe(200);
+    const read = await write('/support/' + ticket._id + '/read', {});
+    expect(read.status).toBe(201);
+    const record = await db.tickets.findById(ticket._id);
+    expect(record.readVersion).toBe(record.responseVersion);
+    await db.users.updateOne({ _id: userId }, { $set: { role: 'player' } });
+  });
+  it('Flutter parity: lesson unlock and the 75% completion threshold', async () => {
+    const catalog = await db.catalogs.findById('n5').lean(),
+      lessons = catalog.units.flatMap((u: any) => u.lessons);
+    expect(
+      (await write('/sessions', { activity: 'lesson', level: 1, lessonId: lessons.at(-1).id }))
+        .status,
+    ).toBe(400);
+    const game = (
+      await write('/sessions', { activity: 'lesson', level: 1, lessonId: lessons[1].id })
+    ).body;
+    for (let i = 0; i < lessons[1].questions.length; i++)
+      expect(
+        (
+          await write('/sessions/' + game.id + '/answer', {
+            index: i,
+            answer:
+              (lessons[1].questions[i].correctIndex + 1) % lessons[1].questions[i].options.length,
+          })
+        ).status,
+      ).toBe(201);
+    expect(
+      (await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() })).status,
+    ).toBe(400);
+    expect((await db.school(userId)).lessons).not.toContain(lessons[1].id);
+  });
+  it('Flutter parity: choice verbs, six Kanji lockers, and no repeated arrange question before exhaustion', async () => {
+    const verb = (await write('/sessions', { activity: 'verb', level: 1 })).body;
+    expect(verb.question.type).toBe('choice');
+    expect(verb.question.options).toHaveLength(4);
+    const locker = (await write('/sessions', { activity: 'locker', level: 1 })).body;
+    expect(locker.question.options).toHaveLength(6);
+    expect(new Set(locker.question.options).size).toBe(6);
+    expect(locker.question.options).not.toContain('?');
+    const arrange = (await write('/sessions', { activity: 'arrange', level: 1 })).body,
+      doc = await db.games.findById(arrange.id).lean();
+    const unique = await db.questions.countDocuments({
+      'data.type': 'grammarArrange',
+      'data.difficultyLevel': { $lte: 1 },
+    });
+    expect(new Set(doc.questions.slice(0, unique).map((q: any) => q.public.text)).size).toBe(
+      Math.min(unique, 8),
+    );
+  });
+  it('Flutter parity: dictation allows one Unicode edit; mistakes are due immediately and reading costs 15 HP', async () => {
+    let game = (await write('/sessions', { activity: 'dictation', level: 1 })).body;
+    const doc = await db.games.findById(game.id).lean(),
+      expected = String(doc.questions[0].answer);
+    const before = await db.school(userId),
+      r = await write('/sessions/' + game.id + '/answer', {
+        index: 0,
+        answer: Array.from(expected).slice(0, -1).join(''),
+      });
+    expect(r.status, r.text).toBe(201);
+    expect(r.body.feedback.correct).toBe(true);
+    expect(r.body.hp).toBe(100);
+    expect(r.body.school.study.todayCount).toBe(before.study!.todayCount + 1);
+    const failed = await write('/sessions/' + game.id + '/answer', {
+      index: 1,
+      answer: 'definitely wrong answer',
+    });
+    expect(failed.body.hp).toBe(80);
+    const cards = Object.values(failed.body.school.review) as any[];
+    const card = cards.find((c) => c.play?.sourceId === doc.questions[1].sourceId)!;
+    expect(card.lapses).toBeGreaterThan(0);
+    expect(Date.parse(card.due)).toBeLessThanOrEqual(Date.now());
+    expect(card.easeFactor).toBeLessThanOrEqual(2.3);
+    game = (await write('/sessions', { activity: 'reading', level: 1 })).body;
+    expect(
+      (await write('/sessions/' + game.id + '/answer', { index: 0, answer: -1 })).body.hp,
+    ).toBe(85);
+  });
+  it('Flutter parity: exams allow revisions, skipping and early submission, then record all 25 cards only once', async () => {
+    const game = (await write('/sessions', { activity: 'exam', level: 1 })).body;
+    await write('/sessions/' + game.id + '/answer', { index: 0, answer: 1 });
+    const revision = await write('/sessions/' + game.id + '/answer', { index: 0, answer: 0 });
+    expect(revision.status, revision.text).toBe(201);
+    expect(revision.body.answers).toHaveLength(1);
+    expect(revision.body.feedback).toBeUndefined();
+    const skip = await write('/sessions/' + game.id + '/answer', { index: 1, answer: null });
+    expect(skip.status, skip.text).toBe(201);
+    const before = await db.school(userId),
+      finished = await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() });
+    expect(finished.status, finished.text).toBe(201);
+    expect(finished.body.extra.correct).toBe(1);
+    expect(finished.body.extra.review).toHaveLength(25);
+    expect(finished.body.school.study.todayCount).toBe(before.study!.todayCount + 25);
+    expect(finished.body.school.gold).toBe(before.gold);
+    expect(finished.body.school.answerStats).toEqual((before as any).answerStats);
+    await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() });
+    expect((await db.school(userId)).study!.todayCount).toBe(before.study!.todayCount + 25);
+  });
+  it('đổi mật khẩu thu hồi phiên và đăng nhập lại giữ trường', async () => {
+    const r = await write('/auth/password', {
+      current: 'secure-password-123',
+      password: 'new-secure-password-456',
+    });
+    expect(r.status, r.text).toBe(201);
+    expect((await agent.get('/api/school')).status).toBe(401);
+    const login = await agent
+      .post('/api/auth/login')
+      .send({ email: 'a@example.test', password: 'new-secure-password-456' });
+    expect(login.status).toBe(201);
+    csrf = login.body.csrf;
+    expect((await agent.get('/api/school')).body.lessons).toHaveLength(1);
+  });
+  it('gửi lại ticket cùng mã không tạo thêm thư', async () => {
+    const operationId = randomUUID();
+    const send = () =>
+      agent
+        .post('/api/support')
+        .set('x-csrf-token', csrf)
+        .field('operationId', operationId)
+        .field('title', 'Retry một lá thư')
+        .field('body', 'Nội dung đủ dài cho việc thử lại.');
+    const first = await send(),
+      second = await send();
+    expect(first.status, first.text).toBe(201);
+    expect(second.body.id).toBe(first.body.id);
+    expect(await db.tickets.countDocuments({ ownerId: userId, operationId })).toBe(1);
+  });
+  it('khôi phục mật khẩu bằng token một lần và thu hồi phiên cũ', async () => {
+    const forgot = await request(app.getHttpServer())
+      .post('/api/auth/forgot')
+      .send({ email: 'b@example.test' });
+    expect(forgot.status, forgot.text).toBe(201);
+    const dir = path.join(projectRoot, '.local/mail');
+    const names = (await readdir(dir)).sort().reverse();
+    let mail: any,
+      file = '';
+    for (const name of names) {
+      const data = JSON.parse(await readFile(path.join(dir, name), 'utf8'));
+      if (data.to === 'b@example.test') {
+        mail = data;
+        file = path.join(dir, name);
+        break;
+      }
+    }
+    expect(mail).toBeTruthy();
+    const token = new URL(mail.url).searchParams.get('reset');
+    const reset = await request(app.getHttpServer())
+      .post('/api/auth/reset')
+      .send({ token, password: 'reset-password-12345' });
+    expect(reset.status, reset.text).toBe(201);
+    expect((await other.get('/api/school')).status).toBe(401);
+    expect(
+      (
+        await request(app.getHttpServer())
+          .post('/api/auth/reset')
+          .send({ token, password: 'reset-password-12345' })
+      ).status,
+    ).toBe(400);
+    const login = await other
+      .post('/api/auth/login')
+      .send({ email: 'b@example.test', password: 'reset-password-12345' });
+    expect(login.status, login.text).toBe(201);
+    await unlink(file);
+  });
+});

@@ -1,0 +1,7 @@
+node_modules
+**/dist
+.cache
+.local
+test-results
+package-lock.json
+apps/web/public/assets

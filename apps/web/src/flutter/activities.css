@@ -1,0 +1,459 @@
+.activity-verb .f-game-body {
+  max-width: 1000px;
+  padding: 20px;
+}
+.activity-locker .f-game-body {
+  max-width: 1050px;
+  padding: 20px;
+}
+.activity-verb .f-brief,
+.activity-locker .f-brief,
+.activity-dictation .f-brief,
+.activity-drawing .f-brief,
+.activity-reading .f-brief {
+  margin-bottom: 0;
+}
+.f-answers:has(.f-answer) {
+  gap: 12px;
+}
+.activity-verb .f-answer,
+.activity-dialogue .f-answer,
+.activity-listening .f-answer,
+.activity-reading .f-answer {
+  background: #fffae8;
+  border: 2px solid #a18151;
+  border-radius: 18px;
+  min-height: 66px;
+  box-shadow: 0 3px #5f432a66;
+  padding: 14px;
+}
+.activity-verb .f-answer > span,
+.activity-dialogue .f-answer > span,
+.activity-listening .f-answer > span,
+.activity-reading .f-answer > span {
+  background: #a1815124;
+  border-radius: 11px;
+  color: #a18151;
+  font-size: 16px;
+}
+.f-answer.correct {
+  background: #e0edcc !important;
+  border-color: #4d7850 !important;
+}
+.f-answer.wrong {
+  background: #ffe0d4 !important;
+  border-color: #b95b4c !important;
+}
+.f-verb-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid #a18151;
+  border-radius: 16px;
+  background: #fff6de;
+  box-shadow: 4px 4px #493d3233;
+  margin-bottom: 24px;
+}
+.f-verb-prompt > span {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e65100;
+  border: 2px solid #a18151;
+  color: white;
+  flex-shrink: 0;
+}
+.f-verb-prompt section {
+  flex: 1;
+  min-width: 0;
+}
+.f-verb-prompt section > strong {
+  font-size: 15px;
+  display: block;
+}
+.f-verb-prompt section > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+.f-verb-prompt section > div > b {
+  background: #e65100;
+  color: white;
+  font-family: NotoSansJP;
+  font-size: 18px;
+  border: 1px solid #a18151;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.f-verb-prompt small {
+  display: inline-block;
+  background: #ffecb3;
+  color: #ff6f00;
+  border: 1px solid #ffb300;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 8px;
+}
+.activity-verb .f-tip {
+  margin-bottom: 12px;
+}
+.activity-dialogue .f-game-body,
+.activity-listening .f-game-body {
+  max-width: 1050px;
+  padding: 0 0 24px;
+}
+.activity-dialogue .f-brief,
+.activity-listening .f-brief {
+  margin-bottom: 0;
+}
+.f-dialogue-scene {
+  padding: 24px;
+  background: #5279834d;
+  border-bottom: 2px solid #527983;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+.f-dialogue-scene.broadcast {
+  background: #6d79504d;
+  border-color: #6d7950;
+}
+.f-dialogue-avatar {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  align-items: center;
+}
+.f-dialogue-avatar img {
+  width: 70px;
+  height: 70px;
+  border: 3px solid #fff6de;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: #527983;
+}
+.f-dialogue-avatar button {
+  background: none;
+  color: #658359;
+  padding: 6px;
+}
+.f-speech-bubble {
+  background: #fff6de;
+  border: 1px solid #fff6de4d;
+  border-radius: 16px;
+  box-shadow: 0 4px #493d324d;
+  padding: 16px;
+  font-family: NotoSansJP, NotoSans;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 700;
+  min-height: 60px;
+}
+.f-dialogue-scene > p {
+  margin: 0;
+  color: #75654f;
+  letter-spacing: 4px;
+  font-size: 20px;
+}
+.f-dialogue-instruction {
+  font-size: 16px;
+  font-weight: 700;
+  color: #75654f;
+  text-align: center;
+  padding: 12px 16px;
+  margin: 0;
+}
+.f-dialogue-answers {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.f-skip-typing {
+  display: block;
+  text-align: center;
+  margin: 12px auto;
+  background: none;
+  padding: 12px;
+  color: #75654f;
+  font-weight: 700;
+}
+.activity-dictation .f-game-body {
+  max-width: 1000px;
+  padding: 24px;
+}
+.f-dictation-prompt {
+  background: #fff6de;
+  border: 2px solid #a18151;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 4px 4px #493d3226;
+  margin-bottom: 24px;
+}
+.f-dictation-prompt > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.f-dictation-prompt > div > span {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #6d7950;
+  border: 2px solid #a18151;
+  color: white;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.f-dictation-prompt strong {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.f-dictation-audio {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  width: 100%;
+  min-height: 136px;
+  background: #fff6de;
+  border: 2px solid #6d7950;
+  border-radius: 12px;
+  color: #6d7950;
+  margin-top: 20px;
+}
+.f-dictation-audio b {
+  font-size: 14px;
+  color: #999;
+}
+.f-dictation-audio.correct strong {
+  font-size: 28px;
+  color: #388e3c;
+}
+.f-dictation-audio.wrong strong {
+  font-size: 28px;
+  color: #d32f2f;
+}
+.f-dictation-timer {
+  margin-bottom: 8px;
+}
+.f-dictation-progress {
+  height: 8px;
+  margin: 0 0 16px;
+  accent-color: #6d7950;
+}
+.f-dictation-form input {
+  height: 60px;
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 18px;
+}
+.f-dictation-form input::placeholder {
+  font-size: 15px;
+}
+.f-dictation-form .f-button {
+  width: 100%;
+  font-size: 18px;
+}
+.f-locker-prompt {
+  background: #37474f;
+  border: 2px solid #a18151;
+  border-radius: 16px;
+  box-shadow: 4px 4px #493d324d;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: white;
+}
+.f-locker-prompt > b {
+  font-size: 14px;
+  color: #ffffffb3;
+  letter-spacing: 1px;
+}
+.f-locker-prompt h2 {
+  font-size: 28px;
+  letter-spacing: 2px;
+  margin: 8px 0;
+}
+.f-locker-prompt small {
+  font-size: 13px;
+  color: #fff9;
+}
+.lockers {
+  gap: 12px;
+}
+.lockers .f-answer {
+  height: 150px;
+  background: #fff6de;
+  border-radius: 12px;
+  border: 2px solid #a18151;
+  box-shadow: 2px 4px #493d3233;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px;
+}
+.lockers .f-answer > span {
+  position: static;
+  width: auto;
+  height: 28px;
+  color: #795548;
+}
+.lockers .f-answer b {
+  font-size: 40px;
+  background: none;
+  padding: 0;
+  flex: 0;
+}
+.f-reading-paper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.f-reading-paper header {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #527983;
+  border: 1px solid #fff6de3d;
+  border-radius: 16px 16px 0 0;
+  color: white;
+  flex-shrink: 0;
+}
+.f-reading-paper > div {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+  background: #fffde7;
+  border: solid #795548;
+  border-width: 0 2px 2px 4px;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 6px 6px #493d3266;
+}
+.f-reading-paper > div > p {
+  font-family: NotoSansJP, NotoSans;
+  font-size: 18px;
+  line-height: 2;
+  font-weight: 700;
+  color: #3e2723;
+  white-space: pre-wrap;
+}
+.f-reading-paper > p {
+  font-style: italic;
+  color: #75654f;
+  margin: 20px 0 12px;
+  font-size: 14px;
+}
+.activity-reading .f-activity-scroll:has(.f-reading-paper),
+.activity-drawing .f-activity-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.activity-reading .f-game-body:has(.f-reading-paper),
+.activity-drawing .f-game-body {
+  width: 100%;
+  max-width: 1100px;
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px 32px;
+}
+.f-drawing-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.f-drawing-instruction {
+  padding: 12px 16px;
+  background: #fff6de;
+  border: 2px solid #a18151;
+  border-radius: 12px;
+  box-shadow: 4px 4px #493d3233;
+}
+.f-drawing-instruction h2 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.f-drawing-instruction p {
+  font-size: 13px;
+  color: #0008;
+  margin: 0;
+}
+.f-drawing-surface {
+  position: relative;
+  flex: 1;
+  min-height: 100px;
+  margin: 16px 0;
+  border: 4px solid #a18151;
+  border-radius: 8px;
+  background: #fff6de;
+  overflow: hidden;
+  touch-action: none;
+}
+.f-drawing-surface canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.f-drawing-actions {
+  display: flex;
+  gap: 12px;
+}
+.f-drawing-actions > .f-button:first-child {
+  flex: 1;
+}
+.f-drawing-actions > .f-button:last-child {
+  flex: 2;
+}
+.f-activity {
+  position: relative;
+  isolation: isolate;
+  background-image: none !important;
+}
+.f-activity-art {
+  position: absolute;
+  inset: 56px 0 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+}
+.activity-runner .f-activity-art,
+.activity-catch .f-activity-art {
+  background-image: linear-gradient(#dce7d5, #f6edd8) !important;
+}
+.f-brief {
+  width: calc(100% - 32px);
+  flex-shrink: 0;
+}
+.f-brief img {
+  object-position: top;
+}
+.f-activity .f-appbar h1 {
+  font-size: 14px !important;
+  font-weight: 500;
+}
+.f-session-badge {
+  font-size: 12px;
+  font-weight: 500;
+}
+.f-session-badge .mi {
+  font-size: 15px !important;
+}

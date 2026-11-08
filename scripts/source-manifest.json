@@ -1,0 +1,10 @@
+{
+  "source": "C:\\GR1\\learn_jp",
+  "questions": 35,
+  "units": 5,
+  "lessons": 10,
+  "files": {
+    "lib\\data\\starter_questions.dart": "25397dbb2af89ee85e147f1cebf7556f0440e1e595fa554ee8a5bc2ad7ee42d6",
+    "lib\\data\\n5_learning_path.dart": "ed09530bdfb6bce278f25035b6887040a9158ddf6f968cb895dc12b78ba52d63"
+  }
+}

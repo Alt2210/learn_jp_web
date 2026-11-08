@@ -1,0 +1,548 @@
+body {
+  font-size: 14px;
+}
+.f-form input,
+.f-form textarea,
+.f-form select {
+  font-size: 16px;
+  background: #fffbf0;
+  border: 1.5px solid #a18151;
+  border-radius: 15px;
+}
+.f-report-tabs {
+  display: flex;
+  padding: 6px 12px;
+  background: #f5e5c2;
+  z-index: 3;
+  gap: 6px;
+  height: 74px;
+  flex-shrink: 0;
+}
+.f-report-tabs button {
+  background: none;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  color: #75654f;
+  font-size: 11px;
+}
+.f-report-tabs .selected {
+  background: #fff8e3;
+  border-color: #a18151;
+  color: #493d32;
+}
+.f-analysis {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #fff3e0;
+  border: 2px solid #ff9800;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 32px;
+}
+.f-analysis .mi {
+  color: #ff9800;
+}
+.f-analysis p {
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #000d;
+  margin: 0;
+}
+.f-radar {
+  width: 100%;
+  max-width: none;
+  height: 300px;
+  margin: 0 auto 32px;
+}
+.f-report-stat {
+  width: max-content;
+  max-width: 100%;
+  margin: 8px auto;
+  font-size: 16px;
+}
+.f-journal {
+  width: 100%;
+  max-width: 960px;
+  height: 92dvh;
+  background: #fff5d9;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+.f-journal > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 0 20px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.f-journal h1 {
+  font-size: 21px;
+  font-weight: 900;
+  flex: 1;
+  margin: 0;
+}
+.f-journal > header button {
+  width: 44px;
+  height: 44px;
+  background: none;
+}
+.f-journal > nav {
+  display: flex;
+  height: 74px;
+  margin: 0 14px;
+  border-bottom: 1px solid #dcc9a3;
+  flex-shrink: 0;
+}
+.f-journal > nav button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: none;
+  border-bottom: 3px solid transparent;
+  color: #75654f;
+}
+.f-journal > nav .selected {
+  color: #493d32;
+  border-bottom-color: #658359;
+}
+.f-journal-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 16px 24px;
+}
+.f-quest-hero {
+  height: 210px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #3d5d47f0, #3d5d47dc, #3d5d4740),
+    url('/assets/art/rooms/classroom-v1.png') center/cover;
+  position: relative;
+  margin-bottom: 18px;
+}
+.f-quest-hero section {
+  padding: 20px 180px 18px 20px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  height: 100%;
+}
+.f-quest-hero small {
+  font-size: 10px;
+  letter-spacing: 0.9px;
+  font-weight: 800;
+  color: #f5d99e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f-quest-hero h2 {
+  font-size: 32px;
+  line-height: 1.08;
+  color: #fff8e6;
+  margin: 9px 0 12px;
+  font-weight: 900;
+}
+.f-quest-hero p {
+  font-size: 12px;
+  color: #ffedca;
+  font-weight: 700;
+  margin: 0;
+}
+.f-quest-hero img {
+  position: absolute;
+  right: 16px;
+  top: 4px;
+  bottom: -30px;
+  width: 180px;
+  height: calc(100% + 26px);
+  object-fit: cover;
+  object-position: top;
+}
+.f-opening-surface {
+  padding: 18px;
+  background: #fffbee;
+  border: 1.5px solid #d3ba8d;
+  border-radius: 22px;
+  box-shadow: 0 5px 12px #90704519;
+  margin-bottom: 14px;
+}
+.f-opening-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #658359;
+  font-size: 11px;
+  letter-spacing: 0.7px;
+  font-weight: 900;
+}
+.f-opening-label b {
+  margin-left: auto;
+  color: #75654f;
+  font-size: 14px;
+}
+.f-opening-surface > h2 {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 10px 0 8px;
+}
+.f-opening-surface > p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #75654f;
+  margin-bottom: 16px;
+}
+.f-opening-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: #fff5d9;
+  border: 1.3px solid #a18151;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.f-opening-check .mi:first-child {
+  color: #658359;
+}
+.f-opening-check .mi:last-child {
+  color: #a18151;
+}
+.f-opening-check strong {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+.f-opening-check.done {
+  background: #e8efd9;
+  border-color: #658359;
+}
+.f-opening-surface > small {
+  font-size: 10px;
+  color: #75654f;
+  font-weight: 900;
+  letter-spacing: 1px;
+  display: block;
+  margin: 16px 0 9px;
+}
+.f-reward-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.f-reward-chips > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f0cc7b61;
+  font-size: 12px;
+  font-weight: 900;
+}
+.f-reward-chips > span:nth-child(2) {
+  background: #b8d19b61;
+}
+.f-reward-chips > span:nth-child(3) {
+  background: #a8ccd161;
+}
+.f-reward-chips > span:nth-child(4) {
+  background: #dba08061;
+}
+.f-opening-surface > .f-button {
+  width: 100%;
+}
+.f-journal-caption {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  color: #75654f;
+  margin: 20px 0 10px;
+  font-weight: 900;
+}
+.f-student-cards {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.f-student-cards button {
+  flex: 1;
+  min-width: 0;
+  background: #f6ead2;
+  border-radius: 18px;
+  padding: 12px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.f-student-cards .enrolled {
+  background: #e8efd9;
+}
+.f-student-cards small {
+  font-size: 10px;
+  color: #75654f;
+  margin-top: 4px;
+}
+.f-student-cards canvas {
+  margin: 0 auto 3px !important;
+}
+.f-opening-surface summary {
+  cursor: pointer;
+}
+.f-opening-surface summary strong {
+  font-size: 14px;
+}
+.f-opening-surface summary small {
+  display: block;
+  margin: 5px 0 0;
+  color: #75654f;
+  font-size: 12px;
+}
+.f-journey-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.f-journey-step span {
+  font-size: 13px;
+}
+.f-journey-step p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+.f-chapter-step {
+  margin-top: 12px;
+}
+.f-chapter-step > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+.f-chapter-step h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+}
+.f-chapter-step p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.f-chapter-step .f-button {
+  margin: 6px 0 12px;
+}
+.f-quest-locked {
+  background: #ddd;
+}
+@media (max-width: 532px) {
+  .f-quest-hero {
+    height: 190px;
+  }
+  .f-quest-hero section {
+    padding-right: 108px;
+  }
+  .f-quest-hero h2 {
+    font-size: 24px;
+  }
+  .f-quest-hero img {
+    right: -8px;
+    width: 126px;
+  }
+}
+.f-notebook-paper {
+  position: relative;
+  padding: 20px;
+  border: 2px solid #a67b47;
+  border-radius: 20px;
+  box-shadow:
+    0 5px #b48a52,
+    0 9px 14px #5c462e28;
+  background: linear-gradient(135deg, #fff7d8, #f4e2b5);
+}
+.f-notebook-paper:before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 23px;
+  right: 12px;
+  height: 7px;
+  background:
+    radial-gradient(circle at 3px 2px, #fffced 1.7px, transparent 1.8px),
+    radial-gradient(circle at 3px 3px, #9f8057 3px, transparent 3.1px);
+  background-size: 38px 7px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+.f-notebook-paper:after {
+  content: '';
+  position: absolute;
+  inset: 57px 12px 10px;
+  background: repeating-linear-gradient(0deg, transparent 0 25px, #897a5509 25px 26px);
+  pointer-events: none;
+}
+.f-notebook-paper > div {
+  position: relative;
+  z-index: 1;
+}
+.f-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.f-profile-form > p:first-child {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.f-profile-field {
+  display: block;
+  position: relative;
+  border: 1.5px solid #a18151;
+  border-radius: 14px;
+  min-height: 56px;
+  background: #fffbee;
+}
+.f-profile-field > .mi {
+  position: absolute;
+  left: 12px;
+  top: 16px;
+  color: #75654f;
+}
+.f-profile-field > span:not(.mi) {
+  position: absolute;
+  left: 46px;
+  top: 17px;
+  pointer-events: none;
+  font-size: 16px;
+  color: #75654f;
+  transition:
+    top 0.1s,
+    font-size 0.1s;
+  background: #fffbee;
+}
+.f-profile-field:focus-within > span:not(.mi),
+.f-profile-field.filled > span:not(.mi) {
+  top: -8px;
+  left: 40px;
+  font-size: 12px;
+  padding: 0 4px;
+}
+.f-profile-field:focus-within {
+  border-color: #658359;
+  outline: 2px solid #658359;
+}
+.f-profile-field input,
+.f-profile-field select {
+  display: block;
+  width: 100%;
+  height: 54px;
+  padding: 14px 16px 14px 46px;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  outline: none !important;
+}
+.f-profile-form > small,
+.f-profile-group > small {
+  font-size: 12px;
+  color: #75654f;
+}
+.f-profile-form > small {
+  margin-top: -8px;
+}
+.f-profile-group .f-character-count {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  margin: 4px 12px -6px;
+}
+.f-profile-group .f-error {
+  color: #b34132;
+  display: block;
+  margin: 5px 12px 0;
+}
+.f-profile-form > .f-button {
+  margin-top: 6px;
+  width: 100%;
+}
+.f-placement-instruction {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: auto;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff3d9;
+  text-align: center;
+  font-weight: 800;
+}
+.f-placement-panel {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  max-width: 600px;
+  width: calc(100% - 24px);
+  left: 12px;
+  right: 12px;
+}
+.f-placement-panel > .f-paper {
+  padding: 14px;
+  border: 2px solid #a28655;
+  border-radius: 22px;
+  background: #fff3d9;
+  box-shadow: none;
+}
+.f-placement-panel p {
+  margin: 0 0 8px;
+}
+.f-placement-panel .f-icon-button {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+.f-placement-panel .f-button {
+  flex: 1;
+}
+.f-facility-label,
+.f-plot-label {
+  pointer-events: none;
+}
+.f-facility-label > button,
+.f-plot-label > button {
+  pointer-events: auto;
+}
+.f-world-canvas canvas {
+  touch-action: none;
+}

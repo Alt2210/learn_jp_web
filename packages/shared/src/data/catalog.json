@@ -1,0 +1,971 @@
+[
+  {
+    "title": "Chặng 1 · Làm quen tiếng Nhật",
+    "lessons": [
+      {
+        "id": "n5_kana_1",
+        "title": "Nguyên âm và hàng K",
+        "goal": "Nhận diện, đọc được 10 chữ Hiragana đầu tiên.",
+        "note": "Hiragana là bảng chữ nền tảng. Mỗi chữ biểu thị một âm tiết: あ (a), い (i), う (u), え (e), お (o). Hàng K ghép âm k với từng nguyên âm.",
+        "examples": [
+          {
+            "japanese": "あ い う え お",
+            "reading": "a i u e o",
+            "meaning": "Hàng nguyên âm",
+            "characters": [
+              {
+                "glyph": "あ",
+                "reading": "a"
+              },
+              {
+                "glyph": "い",
+                "reading": "i"
+              },
+              {
+                "glyph": "う",
+                "reading": "u"
+              },
+              {
+                "glyph": "え",
+                "reading": "e"
+              },
+              {
+                "glyph": "お",
+                "reading": "o"
+              }
+            ]
+          },
+          {
+            "japanese": "か き く け こ",
+            "reading": "ka ki ku ke ko",
+            "meaning": "Hàng K",
+            "characters": [
+              {
+                "glyph": "か",
+                "reading": "ka"
+              },
+              {
+                "glyph": "き",
+                "reading": "ki"
+              },
+              {
+                "glyph": "く",
+                "reading": "ku"
+              },
+              {
+                "glyph": "け",
+                "reading": "ke"
+              },
+              {
+                "glyph": "こ",
+                "reading": "ko"
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Chữ い đọc là gì?",
+            "options": [
+              "a",
+              "i",
+              "u",
+              "e"
+            ],
+            "correctIndex": 1,
+            "explanation": "い đọc là i."
+          },
+          {
+            "prompt": "Âm “ka” được viết bằng chữ nào?",
+            "options": [
+              "か",
+              "き",
+              "く",
+              "け"
+            ],
+            "correctIndex": 0,
+            "explanation": "か là ka; き, く, け, こ lần lượt là ki, ku, ke, ko."
+          },
+          {
+            "prompt": "Chữ お đọc là gì?",
+            "options": [
+              "a",
+              "o",
+              "e",
+              "u"
+            ],
+            "correctIndex": 1,
+            "explanation": "お đọc là o."
+          },
+          {
+            "prompt": "Chữ こ đọc là gì?",
+            "options": [
+              "ko",
+              "ku",
+              "ka",
+              "ki"
+            ],
+            "correctIndex": 0,
+            "explanation": "こ đọc là ko."
+          }
+        ]
+      },
+      {
+        "id": "n5_kana_2",
+        "title": "Các hàng Hiragana còn lại",
+        "goal": "Hoàn thành bảng Hiragana với các hàng S, T, N, H, M, Y, R và W.",
+        "note": "Ôn hàng S: さしすせそ; hàng T: たちつてと (ち = chi, つ = tsu); hàng N: なにぬねの; hàng H: はひふへほ (ふ = fu); hàng M: まみむめも. Các hàng còn lại: やゆよ, らりるれろ, わをん. Dấu ゛làm âm đục như か→が; ゜tạo âm p như は→ぱ. Âm ghép nhỏ gồm きゃ (kya), しゅ (shu), ちょ (cho).",
+        "examples": [
+          {
+            "japanese": "さ し す せ そ",
+            "reading": "sa shi su se so",
+            "meaning": "Hàng S",
+            "characters": [
+              {
+                "glyph": "さ",
+                "reading": "sa"
+              },
+              {
+                "glyph": "し",
+                "reading": "shi"
+              },
+              {
+                "glyph": "す",
+                "reading": "su"
+              },
+              {
+                "glyph": "せ",
+                "reading": "se"
+              },
+              {
+                "glyph": "そ",
+                "reading": "so"
+              }
+            ]
+          },
+          {
+            "japanese": "た ち つ て と",
+            "reading": "ta chi tsu te to",
+            "meaning": "Hàng T",
+            "characters": [
+              {
+                "glyph": "た",
+                "reading": "ta"
+              },
+              {
+                "glyph": "ち",
+                "reading": "chi"
+              },
+              {
+                "glyph": "つ",
+                "reading": "tsu"
+              },
+              {
+                "glyph": "て",
+                "reading": "te"
+              },
+              {
+                "glyph": "と",
+                "reading": "to"
+              }
+            ]
+          },
+          {
+            "japanese": "な に ぬ ね の",
+            "reading": "na ni nu ne no",
+            "meaning": "Hàng N",
+            "characters": [
+              {
+                "glyph": "な",
+                "reading": "na"
+              },
+              {
+                "glyph": "に",
+                "reading": "ni"
+              },
+              {
+                "glyph": "ぬ",
+                "reading": "nu"
+              },
+              {
+                "glyph": "ね",
+                "reading": "ne"
+              },
+              {
+                "glyph": "の",
+                "reading": "no"
+              }
+            ]
+          },
+          {
+            "japanese": "は ひ ふ へ ほ · ま み む め も",
+            "reading": "ha hi fu he ho · ma mi mu me mo",
+            "meaning": "Hàng H và M",
+            "characters": [
+              {
+                "glyph": "は",
+                "reading": "ha"
+              },
+              {
+                "glyph": "ひ",
+                "reading": "hi"
+              },
+              {
+                "glyph": "ふ",
+                "reading": "fu"
+              },
+              {
+                "glyph": "へ",
+                "reading": "he"
+              },
+              {
+                "glyph": "ほ",
+                "reading": "ho"
+              },
+              {
+                "glyph": "ま",
+                "reading": "ma"
+              },
+              {
+                "glyph": "み",
+                "reading": "mi"
+              },
+              {
+                "glyph": "む",
+                "reading": "mu"
+              },
+              {
+                "glyph": "め",
+                "reading": "me"
+              },
+              {
+                "glyph": "も",
+                "reading": "mo"
+              }
+            ]
+          },
+          {
+            "japanese": "や ゆ よ · ら り る れ ろ · わ を ん",
+            "reading": "ya yu yo · ra ri ru re ro · wa o n",
+            "meaning": "Hàng Y, R và W",
+            "characters": [
+              {
+                "glyph": "や",
+                "reading": "ya"
+              },
+              {
+                "glyph": "ゆ",
+                "reading": "yu"
+              },
+              {
+                "glyph": "よ",
+                "reading": "yo"
+              },
+              {
+                "glyph": "ら",
+                "reading": "ra"
+              },
+              {
+                "glyph": "り",
+                "reading": "ri"
+              },
+              {
+                "glyph": "る",
+                "reading": "ru"
+              },
+              {
+                "glyph": "れ",
+                "reading": "re"
+              },
+              {
+                "glyph": "ろ",
+                "reading": "ro"
+              },
+              {
+                "glyph": "わ",
+                "reading": "wa"
+              },
+              {
+                "glyph": "を",
+                "reading": "o"
+              },
+              {
+                "glyph": "ん",
+                "reading": "n"
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Chữ し đọc là gì?",
+            "options": [
+              "si",
+              "shi",
+              "chi",
+              "su"
+            ],
+            "correctIndex": 1,
+            "explanation": "し là âm đặc biệt, đọc là shi."
+          },
+          {
+            "prompt": "Âm “tsu” được viết bằng chữ nào?",
+            "options": [
+              "ち",
+              "つ",
+              "て",
+              "と"
+            ],
+            "correctIndex": 1,
+            "explanation": "つ đọc là tsu; ち đọc là chi."
+          },
+          {
+            "prompt": "Chữ ぬ đọc là gì?",
+            "options": [
+              "na",
+              "ni",
+              "nu",
+              "ne"
+            ],
+            "correctIndex": 2,
+            "explanation": "ぬ đọc là nu, thuộc hàng N."
+          },
+          {
+            "prompt": "Âm “fu” được viết bằng chữ nào?",
+            "options": [
+              "は",
+              "ひ",
+              "ふ",
+              "へ"
+            ],
+            "correctIndex": 2,
+            "explanation": "ふ đọc là fu và thuộc hàng H."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Chặng 2 · Đọc và viết Katakana",
+    "lessons": [
+      {
+        "id": "n5_katakana",
+        "title": "Katakana và từ mượn",
+        "goal": "Nhận biết Katakana và đọc một số từ mượn quen thuộc.",
+        "note": "Katakana thường dùng cho từ mượn và tên nước ngoài. Bảng cơ bản gồm các hàng アカサタナハマヤラワ với âm đọc tương ứng như Hiragana; ví dụ ア (a), キ (ki), ツ (tsu), メ (me), ロ (ro). Dấu ー kéo dài nguyên âm, như コーヒー (koohii).",
+        "examples": [
+          {
+            "japanese": "ア イ ウ エ オ · カ キ ク ケ コ",
+            "reading": "a i u e o · ka ki ku ke ko",
+            "meaning": "Nguyên âm và hàng K (Katakana)",
+            "characters": [
+              {
+                "glyph": "ア",
+                "reading": "a"
+              },
+              {
+                "glyph": "イ",
+                "reading": "i"
+              },
+              {
+                "glyph": "ウ",
+                "reading": "u"
+              },
+              {
+                "glyph": "エ",
+                "reading": "e"
+              },
+              {
+                "glyph": "オ",
+                "reading": "o"
+              },
+              {
+                "glyph": "カ",
+                "reading": "ka"
+              },
+              {
+                "glyph": "キ",
+                "reading": "ki"
+              },
+              {
+                "glyph": "ク",
+                "reading": "ku"
+              },
+              {
+                "glyph": "ケ",
+                "reading": "ke"
+              },
+              {
+                "glyph": "コ",
+                "reading": "ko"
+              }
+            ]
+          },
+          {
+            "japanese": "サ シ ス セ ソ · タ チ ツ テ ト",
+            "reading": "sa shi su se so · ta chi tsu te to",
+            "meaning": "Hàng S và T (Katakana)",
+            "characters": [
+              {
+                "glyph": "サ",
+                "reading": "sa"
+              },
+              {
+                "glyph": "シ",
+                "reading": "shi"
+              },
+              {
+                "glyph": "ス",
+                "reading": "su"
+              },
+              {
+                "glyph": "セ",
+                "reading": "se"
+              },
+              {
+                "glyph": "ソ",
+                "reading": "so"
+              },
+              {
+                "glyph": "タ",
+                "reading": "ta"
+              },
+              {
+                "glyph": "チ",
+                "reading": "chi"
+              },
+              {
+                "glyph": "ツ",
+                "reading": "tsu"
+              },
+              {
+                "glyph": "テ",
+                "reading": "te"
+              },
+              {
+                "glyph": "ト",
+                "reading": "to"
+              }
+            ]
+          },
+          {
+            "japanese": "コーヒー",
+            "reading": "koohii",
+            "meaning": "Cà phê"
+          },
+          {
+            "japanese": "テレビ",
+            "reading": "terebi",
+            "meaning": "Ti-vi"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Katakana thường được dùng để viết gì?",
+            "options": [
+              "Từ mượn",
+              "Chỉ trợ từ",
+              "Chỉ số đếm",
+              "Chỉ động từ"
+            ],
+            "correctIndex": 0,
+            "explanation": "Katakana thường dùng cho từ mượn, tên nước ngoài và một số cách nhấn mạnh."
+          },
+          {
+            "prompt": "コーヒー có nghĩa là gì?",
+            "options": [
+              "Trà",
+              "Cà phê",
+              "Nước",
+              "Sữa"
+            ],
+            "correctIndex": 1,
+            "explanation": "コーヒー (koohii) là cà phê; dấu ー kéo dài nguyên âm."
+          },
+          {
+            "prompt": "Chữ カ đọc là gì?",
+            "options": [
+              "ka",
+              "ki",
+              "sa",
+              "ta"
+            ],
+            "correctIndex": 0,
+            "explanation": "カ là Katakana tương ứng âm ka."
+          },
+          {
+            "prompt": "テレビ có nghĩa là gì?",
+            "options": [
+              "Điện thoại",
+              "Máy tính",
+              "Ti-vi",
+              "Máy ảnh"
+            ],
+            "correctIndex": 2,
+            "explanation": "テレビ (terebi) là ti-vi."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Chặng 3 · Từ vựng và mẫu câu đầu tiên",
+    "lessons": [
+      {
+        "id": "n5_greetings",
+        "title": "Lời chào cơ bản",
+        "goal": "Dùng lời chào phù hợp trong các thời điểm thường gặp.",
+        "note": "おはようございます là lời chào buổi sáng lịch sự. こんにちは dùng ban ngày; こんばんは dùng buổi tối. はじめまして thường dùng khi lần đầu gặp.",
+        "examples": [
+          {
+            "japanese": "おはようございます",
+            "reading": "ohayou gozaimasu",
+            "meaning": "Chào buổi sáng (lịch sự)"
+          },
+          {
+            "japanese": "はじめまして",
+            "reading": "hajimemashite",
+            "meaning": "Rất vui được gặp bạn lần đầu"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Buổi sáng, cách chào lịch sự là gì?",
+            "options": [
+              "こんばんは",
+              "おはようございます",
+              "さようなら",
+              "ありがとう"
+            ],
+            "correctIndex": 1,
+            "explanation": "おはようございます là lời chào buổi sáng lịch sự."
+          },
+          {
+            "prompt": "こんにちは thường dùng khi nào?",
+            "options": [
+              "Ban ngày",
+              "Trước khi ngủ",
+              "Khi cảm ơn",
+              "Khi xin lỗi"
+            ],
+            "correctIndex": 0,
+            "explanation": "こんにちは là lời chào thường dùng ban ngày."
+          },
+          {
+            "prompt": "はじめまして phù hợp nhất khi nào?",
+            "options": [
+              "Lần đầu gặp ai đó",
+              "Tạm biệt buổi tối",
+              "Cảm ơn bạn",
+              "Xin lỗi"
+            ],
+            "correctIndex": 0,
+            "explanation": "はじめまして thường mở đầu khi lần đầu gặp một người."
+          },
+          {
+            "prompt": "ありがとう có nghĩa là gì?",
+            "options": [
+              "Xin chào",
+              "Cảm ơn",
+              "Tạm biệt",
+              "Xin lỗi"
+            ],
+            "correctIndex": 1,
+            "explanation": "ありがとう có nghĩa là cảm ơn."
+          }
+        ]
+      },
+      {
+        "id": "n5_self_intro",
+        "title": "Tự giới thiệu",
+        "goal": "Nói tên và giới thiệu bản thân bằng mẫu câu lịch sự.",
+        "note": "Mẫu 「わたしは X です」 có nghĩa “Tôi là X”. は đánh dấu chủ đề và trong mẫu này được đọc là wa. です tạo sắc thái lịch sự.",
+        "examples": [
+          {
+            "japanese": "わたしは がくせいです。",
+            "reading": "watashi wa gakusei desu",
+            "meaning": "Tôi là học sinh."
+          },
+          {
+            "japanese": "わたしは アンです。",
+            "reading": "watashi wa An desu",
+            "meaning": "Tôi là An."
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Trong mẫu わたしは, は được đọc là gì?",
+            "options": [
+              "ha",
+              "wa",
+              "hi",
+              "he"
+            ],
+            "correctIndex": 1,
+            "explanation": "Khi は là trợ từ chủ đề, chữ này được đọc là wa."
+          },
+          {
+            "prompt": "わたしは がくせいです。 có nghĩa là gì?",
+            "options": [
+              "Bạn là giáo viên.",
+              "Tôi là học sinh.",
+              "Tôi đi học.",
+              "Đây là quyển sách."
+            ],
+            "correctIndex": 1,
+            "explanation": "わたし là tôi; がくせい là học sinh; です là dạng lịch sự."
+          },
+          {
+            "prompt": "Từ nào mang nghĩa “tôi” trong câu?",
+            "options": [
+              "です",
+              "は",
+              "わたし",
+              "がくせい"
+            ],
+            "correctIndex": 2,
+            "explanation": "わたし có nghĩa là tôi."
+          },
+          {
+            "prompt": "Từ nào làm câu giới thiệu lịch sự hơn?",
+            "options": [
+              "です",
+              "これ",
+              "の",
+              "を"
+            ],
+            "correctIndex": 0,
+            "explanation": "です là dạng kết câu lịch sự thường gặp ở trình độ sơ cấp."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Chặng 3 · Câu đơn và sinh hoạt",
+    "lessons": [
+      {
+        "id": "n5_nouns",
+        "title": "Đồ vật và trợ từ の",
+        "goal": "Nói tên đồ vật và diễn tả quan hệ sở hữu đơn giản.",
+        "note": "これ nghĩa là “cái này”, それ là “cái đó”. Trợ từ の nối hai danh từ, thường thể hiện sở hữu hoặc mối liên hệ: わたしのほん (sách của tôi).",
+        "examples": [
+          {
+            "japanese": "これは ほんです。",
+            "reading": "kore wa hon desu",
+            "meaning": "Đây là quyển sách."
+          },
+          {
+            "japanese": "わたしの ほん",
+            "reading": "watashi no hon",
+            "meaning": "Quyển sách của tôi"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "これ có nghĩa là gì?",
+            "options": [
+              "Cái này",
+              "Cái kia",
+              "Ai",
+              "Ở đâu"
+            ],
+            "correctIndex": 0,
+            "explanation": "これ là đại từ chỉ vật ở gần người nói: cái này."
+          },
+          {
+            "prompt": "Trong わたしのほん, の nối những gì?",
+            "options": [
+              "Động từ và tân ngữ",
+              "Hai danh từ",
+              "Câu hỏi và câu trả lời",
+              "Chủ ngữ và động từ"
+            ],
+            "correctIndex": 1,
+            "explanation": "の nối わたし (tôi) và ほん (sách), tạo nghĩa “sách của tôi”."
+          },
+          {
+            "prompt": "それ thường chỉ vật nào?",
+            "options": [
+              "Vật gần người nói",
+              "Vật gần người nghe hoặc đã được nhắc đến",
+              "Người nói",
+              "Thời gian"
+            ],
+            "correctIndex": 1,
+            "explanation": "それ thường chỉ vật gần người nghe hoặc vật đã được nhắc đến."
+          },
+          {
+            "prompt": "ほん nghĩa là gì?",
+            "options": [
+              "Bút",
+              "Bàn",
+              "Sách",
+              "Trường học"
+            ],
+            "correctIndex": 2,
+            "explanation": "ほん (本) có nghĩa là sách."
+          }
+        ]
+      },
+      {
+        "id": "n5_daily_actions",
+        "title": "Hành động hằng ngày",
+        "goal": "Dùng động từ lịch sự và trợ từ を trong câu đơn.",
+        "note": "Động từ dạng ます là cách nói lịch sự cơ bản. を đánh dấu tân ngữ trực tiếp và thường được phát âm là o: ごはんをたべます (ăn cơm).",
+        "examples": [
+          {
+            "japanese": "ごはんを たべます。",
+            "reading": "gohan o tabemasu",
+            "meaning": "Tôi ăn cơm."
+          },
+          {
+            "japanese": "みずを のみます。",
+            "reading": "mizu o nomimasu",
+            "meaning": "Tôi uống nước."
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "を trong câu thường đánh dấu thành phần nào?",
+            "options": [
+              "Địa điểm",
+              "Tân ngữ trực tiếp",
+              "Thời gian",
+              "Chủ đề"
+            ],
+            "correctIndex": 1,
+            "explanation": "を đánh dấu tân ngữ trực tiếp của hành động."
+          },
+          {
+            "prompt": "たべます có nghĩa là gì?",
+            "options": [
+              "Uống",
+              "Ăn",
+              "Đi",
+              "Đọc"
+            ],
+            "correctIndex": 1,
+            "explanation": "たべます là động từ “ăn” ở dạng lịch sự."
+          },
+          {
+            "prompt": "みずを のみます。 có nghĩa là gì?",
+            "options": [
+              "Tôi ăn cơm.",
+              "Tôi uống nước.",
+              "Tôi đi học.",
+              "Tôi đọc sách."
+            ],
+            "correctIndex": 1,
+            "explanation": "みず là nước; のみます là uống."
+          },
+          {
+            "prompt": "Đuôi ます thường thể hiện cách nói như thế nào?",
+            "options": [
+              "Thân mật suồng sã",
+              "Lịch sự cơ bản",
+              "Mệnh lệnh",
+              "Quá khứ"
+            ],
+            "correctIndex": 1,
+            "explanation": "ます là đuôi lịch sự thường dùng trong các câu sơ cấp."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Chặng 4 · Đọc và nghe tiếng Nhật",
+    "lessons": [
+      {
+        "id": "n5_reading",
+        "title": "Đọc hiểu: Một ngày của tôi",
+        "goal": "Tìm thông tin đơn giản trong một đoạn văn ngắn.",
+        "note": "Đọc từng câu, tìm từ chỉ thời gian, địa điểm và hành động. Trong bài này, に đánh dấu thời điểm; で đánh dấu nơi diễn ra hành động.",
+        "passage": "わたしは がくせいです。まいあさ 7じに おきます。がっこうで にほんごを べんきょうします。ひるに ともだちと ごはんを たべます。",
+        "examples": [
+          {
+            "japanese": "まいあさ 7じに おきます。",
+            "reading": "maiasa shichi-ji ni okimasu",
+            "meaning": "Mỗi sáng tôi thức dậy lúc 7 giờ."
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Nhân vật thức dậy lúc mấy giờ?",
+            "options": [
+              "6 giờ",
+              "7 giờ",
+              "8 giờ",
+              "9 giờ"
+            ],
+            "correctIndex": 1,
+            "explanation": "Đoạn văn có câu まいあさ 7じに おきます: mỗi sáng thức dậy lúc 7 giờ."
+          },
+          {
+            "prompt": "Nhân vật học tiếng Nhật ở đâu?",
+            "options": [
+              "Ở nhà",
+              "Ở công viên",
+              "Ở trường",
+              "Ở thư viện"
+            ],
+            "correctIndex": 2,
+            "explanation": "がっこうで nghĩa là ở trường; にほんごを べんきょうします là học tiếng Nhật."
+          },
+          {
+            "prompt": "Nhân vật ăn trưa với ai?",
+            "options": [
+              "Với bạn bè",
+              "Với giáo viên",
+              "Một mình",
+              "Với gia đình"
+            ],
+            "correctIndex": 0,
+            "explanation": "ともだちと ごはんを たべます có nghĩa là ăn cơm với bạn."
+          },
+          {
+            "prompt": "Từ べんきょうします có nghĩa là gì?",
+            "options": [
+              "Thức dậy",
+              "Học tập",
+              "Ăn",
+              "Đi"
+            ],
+            "correctIndex": 1,
+            "explanation": "べんきょうします có nghĩa là học tập."
+          }
+        ]
+      },
+      {
+        "id": "n5_listening",
+        "title": "Nghe hiểu: Lời chào và giờ giấc",
+        "goal": "Nghe câu tiếng Nhật ngắn và nhận ra ý chính.",
+        "note": "Bấm nút loa để nghe câu tiếng Nhật, sau đó chọn ý nghĩa phù hợp. Có thể nghe lại trước khi trả lời.",
+        "isListening": true,
+        "examples": [
+          {
+            "japanese": "おはようございます。",
+            "reading": "ohayou gozaimasu",
+            "meaning": "Chào buổi sáng."
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Nghe và chọn lời chào bạn nghe được.",
+            "audioText": "おはようございます",
+            "options": [
+              "Chào buổi sáng",
+              "Chào buổi tối",
+              "Cảm ơn",
+              "Tạm biệt"
+            ],
+            "correctIndex": 0,
+            "explanation": "おはようございます là lời chào buổi sáng lịch sự."
+          },
+          {
+            "prompt": "Nghe và chọn giờ được nhắc đến.",
+            "audioText": "いまは くじです",
+            "options": [
+              "7 giờ",
+              "8 giờ",
+              "9 giờ",
+              "10 giờ"
+            ],
+            "correctIndex": 2,
+            "explanation": "くじ là 9 giờ."
+          },
+          {
+            "prompt": "Nghe câu và chọn hành động.",
+            "audioText": "みずを のみます",
+            "options": [
+              "Ăn cơm",
+              "Uống nước",
+              "Đọc sách",
+              "Đi học"
+            ],
+            "correctIndex": 1,
+            "explanation": "みずを のみます nghĩa là uống nước."
+          },
+          {
+            "prompt": "Nghe và chọn lời cảm ơn.",
+            "audioText": "ありがとうございます",
+            "options": [
+              "Xin lỗi",
+              "Xin chào",
+              "Cảm ơn (lịch sự)",
+              "Chúc ngủ ngon"
+            ],
+            "correctIndex": 2,
+            "explanation": "ありがとうございます là lời cảm ơn lịch sự."
+          }
+        ]
+      },
+      {
+        "id": "n5_review",
+        "title": "Ôn tập tổng hợp N5",
+        "goal": "Kết hợp chữ viết, từ vựng, ngữ pháp, đọc và nghe đã học.",
+        "note": "Đây là bài tổng kết chặng nhập môn. Hãy đọc kỹ câu hỏi và nghe lại câu mẫu khi cần.",
+        "passage": "わたしは ミナです。がくせいです。まいにち がっこうで にほんごを べんきょうします。",
+        "isListening": true,
+        "examples": [
+          {
+            "japanese": "わたしは ミナです。",
+            "reading": "watashi wa Mina desu",
+            "meaning": "Tôi là Mina."
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Chữ き đọc là gì?",
+            "audioText": "き",
+            "options": [
+              "ka",
+              "ki",
+              "ku",
+              "ko"
+            ],
+            "correctIndex": 1,
+            "explanation": "き đọc là ki."
+          },
+          {
+            "prompt": "Katakana thường được dùng để viết gì?",
+            "audioText": "カタカナは がいらいごに つかいます",
+            "options": [
+              "Từ mượn",
+              "Chỉ Hiragana",
+              "Trợ từ",
+              "Động từ dạng quá khứ"
+            ],
+            "correctIndex": 0,
+            "explanation": "Từ mượn thường được viết bằng Katakana."
+          },
+          {
+            "prompt": "Đọc đoạn văn: ミナ là ai?",
+            "audioText": "ミナさんは がくせいです",
+            "options": [
+              "Giáo viên",
+              "Học sinh",
+              "Bác sĩ",
+              "Bạn của tôi"
+            ],
+            "correctIndex": 1,
+            "explanation": "がくせいです nghĩa là là học sinh."
+          },
+          {
+            "prompt": "Nghe và chọn câu có nghĩa “Tôi uống nước”.",
+            "audioText": "みずを のみます",
+            "options": [
+              "みずを のみます",
+              "ごはんを たべます",
+              "ほんを よみます",
+              "がっこうへ いきます"
+            ],
+            "correctIndex": 0,
+            "explanation": "みずを のみます có nghĩa là tôi uống nước."
+          }
+        ]
+      }
+    ]
+  }
+]
