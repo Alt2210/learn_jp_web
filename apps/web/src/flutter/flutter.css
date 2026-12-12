@@ -500,6 +500,7 @@ textarea:focus-visible {
   border-radius: 12px;
 }
 .f-campus {
+  --campus-dock-height: 100px;
   height: 100dvh;
   position: relative;
   isolation: isolate;
@@ -692,9 +693,52 @@ textarea:focus-visible {
   height: 48px;
   width: 48px;
 }
+.f-campus-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  height: var(--campus-dock-height);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(var(--campus-dock-height), 1fr) minmax(0, 640px) minmax(
+      var(--campus-dock-height),
+      1fr
+    );
+  gap: 8px;
+  pointer-events: none;
+}
+.f-campus-dock > * {
+  pointer-events: auto;
+}
+.f-ranked-entry {
+  grid-column: 3;
+  justify-self: end;
+  width: var(--campus-dock-height);
+  height: 100%;
+  min-height: 0;
+  padding: 4px;
+  font-size: 13px;
+  border-radius: 22px;
+}
+.f-ranked-entry > span {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.f-ranked-entry-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.f-ranked-entry .f-ranked-entry-icon {
+  width: clamp(34px, calc(var(--campus-dock-height) - 50px), 44px);
+  height: auto;
+  aspect-ratio: 1;
+}
 .f-objective {
   position: absolute;
-  bottom: 116px;
+  bottom: calc(var(--campus-dock-height) + 22px);
   left: 12px;
   right: 12px;
   max-width: 600px;
@@ -744,12 +788,10 @@ textarea:focus-visible {
   min-height: 44px;
 }
 .f-dock {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  right: 12px;
-  max-width: 640px;
-  margin: auto;
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
   padding: 4px 8px 4px 6px;
   border: 2px solid #a18151;
   border-radius: 26px;
@@ -758,7 +800,6 @@ textarea:focus-visible {
     0 4px #a18151,
     0 6px 18px #493d3233;
   display: flex;
-  height: 88px;
   align-items: center;
 }
 .f-dock button {
@@ -1614,7 +1655,6 @@ progress {
     font-size: 11px;
   }
   .f-dock {
-    height: 84px;
     padding-left: 4px;
     padding-right: 4px;
   }
@@ -1674,7 +1714,14 @@ progress {
   }
 }
 @media (max-height: 500px) and (min-width: 600px) {
+  .f-campus-dock {
+    grid-template-columns: minmax(var(--campus-dock-height), 1fr) minmax(0, 540px) minmax(
+        var(--campus-dock-height),
+        1fr
+      );
+  }
   .f-objective {
+    position: absolute;
     top: 80px;
     bottom: auto;
     left: 88px;
@@ -1686,10 +1733,6 @@ progress {
   }
   .objective-long {
     display: none;
-  }
-  .f-dock {
-    height: 78px;
-    max-width: 540px;
   }
   .f-daily {
     top: 80px;
@@ -1783,7 +1826,6 @@ progress {
   color: #a87147;
 }
 .f-dock {
-  height: 100px;
   align-items: flex-end;
   padding: 8px 4px 6px;
 }
@@ -1794,6 +1836,7 @@ progress {
 .f-dock button > span {
   height: 42px;
   width: 42px;
+  max-width: 100%;
   border: 2px solid #9c7d51;
   border-radius: 15px;
 }
@@ -1825,6 +1868,15 @@ progress {
   min-height: 40px;
 }
 @media (max-width: 599px) {
+  .f-campus-dock {
+    grid-template-columns: minmax(0, 1fr) var(--campus-dock-height);
+  }
+  .f-dock {
+    grid-column: 1;
+  }
+  .f-ranked-entry {
+    grid-column: 2;
+  }
   .f-dock b {
     font-size: 10px;
   }
@@ -1834,6 +1886,30 @@ progress {
   .f-dock button.selected b:after {
     content: 'Trường';
     font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .f-campus {
+    --campus-dock-height: 84px;
+  }
+  .f-dock {
+    padding-block: 4px;
+  }
+  .f-dock button {
+    gap: 5px;
+  }
+  .f-dock button > span {
+    height: 36px;
+  }
+  .f-dock button.selected > span {
+    height: 44px;
+  }
+  .f-dock b,
+  .f-dock button.selected b:after {
+    font-size: 9px;
+  }
+  .f-dock button.selected b {
+    font-size: 0;
   }
 }
 

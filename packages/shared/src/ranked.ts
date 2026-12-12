@@ -3,6 +3,7 @@ export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 export const startingElo = 1000;
 export const rankedDurationMs = 120_000;
 export const rankedSkipDelayMs = 3000;
+export const rankedLeaderboardPageSize = 25;
 export const ranks = [
   { title: 'Sắt', icon: 'iron_rank.png', minimum: 0, level: 'N5' },
   { title: 'Đồng', icon: 'bronze_rank.png', minimum: 1100, level: 'N5' },
@@ -53,4 +54,12 @@ export interface RankedStatus {
   serverTime: number;
   searching: boolean;
   match: RankedMatchView | null;
+}
+
+export interface RankedLeaderboard {
+  entries: { position: number; name: string; elo: number; isYou: boolean; played: boolean }[];
+  you: { position: number; elo: number } | null;
+  page: number;
+  totalPages: number;
+  totalPlayers: number;
 }

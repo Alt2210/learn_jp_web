@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   rankForElo,
-  ranks,
   type RankedAnswer,
   type RankedMatchView,
   type RankedQuestion,
@@ -9,18 +8,16 @@ import {
   type RankedStatus,
 } from '@learnjp/shared';
 import { api } from '../../api';
-import { GameButton, Paper, Room } from '../ui';
+import { GameButton, Icon, Paper, Room } from '../ui';
+import { RankedLeaderboardDialog, RankedRules, rankIcon } from './RankedInfo';
 import './ranked.css';
-
-function rankIcon(icon: string) {
-  return '/assets/art/ranking/' + icon;
-}
 
 export default function Ranked({ back }: { back: () => void }) {
   const [status, setStatus] = useState<RankedStatus>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [details, setDetails] = useState<'rules' | 'leaderboard' | null>(null);
   const snapshot = useRef<RankedStatus | undefined>(undefined);
   const offset = useRef(0);
   const action = useRef(false);
@@ -31,6 +28,7 @@ export default function Ranked({ back }: { back: () => void }) {
     snapshot.current = next;
     setStatus(next);
     setNow(next.serverTime);
+    if (next.match && !next.match.result) setDetails(null);
   }
 
   useEffect(() => {
@@ -98,7 +96,25 @@ export default function Ranked({ back }: { back: () => void }) {
   const match = status?.match;
   const playing = match && !match.result;
   return (
-    <Room title="Đấu xếp hạng" scene="office" back={() => void leave()} width={760}>
+    <Room
+      title="Đấu xếp hạng"
+      scene="office"
+      back={() => void leave()}
+      width={760}
+      actions={
+        !playing && (
+          <button
+            className="f-ranked-help"
+            type="button"
+            aria-label="Luật chơi"
+            title="Luật chơi"
+            onClick={() => setDetails('rules')}
+          >
+            <Icon name="info_outline_rounded" size={25} />
+          </button>
+        )
+      }
+    >
       {error && (
         <p className="f-error f-ranked-error" role="alert">
           {error}
@@ -128,9 +144,9 @@ export default function Ranked({ back }: { back: () => void }) {
             <strong>{status.elo} Elo</strong> · Độ khó {rankForElo(status.elo).level}
           </p>
           {match?.result && <Result match={match} />}
-          {status.searching ? (
-            <>
-              <p role="status">Đang tìm đối thủ có Elo gần bạn…</p>
+          {status.searching && <p role="status">Đang tìm đối thủ có Elo gần bạn…</p>}
+          <div className="f-ranked-lobby-actions">
+            {status.searching ? (
               <GameButton
                 color="#efcc98"
                 disabled={busy}
@@ -138,36 +154,27 @@ export default function Ranked({ back }: { back: () => void }) {
               >
                 Hủy tìm trận
               </GameButton>
-            </>
-          ) : (
-            <GameButton
-              icon="sports_esports_rounded"
-              disabled={busy}
-              onClick={() => void send('/ranked/queue', { method: 'POST' })}
-            >
-              {match?.result ? 'Tìm trận mới' : 'Tìm trận'}
-            </GameButton>
-          )}
-          <p className="f-ranked-note">
-            Làm càng nhiều câu càng tốt trong 2 phút. Câu nhanh 1 điểm, đọc và nghe 2 điểm. Bỏ qua
-            một câu sẽ mất 3 giây.
-          </p>
-          <ul className="f-ranked-tiers" aria-label="Các bậc xếp hạng">
-            {ranks.map((rank) => (
-              <li
-                key={rank.title}
-                aria-current={rank === rankForElo(status.elo) ? 'true' : undefined}
+            ) : (
+              <GameButton
+                icon="sports_esports_rounded"
+                disabled={busy}
+                onClick={() => void send('/ranked/queue', { method: 'POST' })}
               >
-                <img src={rankIcon(rank.icon)} alt="" />
-                <strong>{rank.title}</strong>
-                <span>
-                  {rank.level} · {rank.minimum}+
-                </span>
-              </li>
-            ))}
-          </ul>
+                {match?.result ? 'Tìm trận mới' : 'Tìm trận'}
+              </GameButton>
+            )}
+            <GameButton
+              color="#efcc98"
+              icon="leaderboard_rounded"
+              onClick={() => setDetails('leaderboard')}
+            >
+              Bảng xếp hạng
+            </GameButton>
+          </div>
         </Paper>
       )}
+      {details === 'rules' && <RankedRules close={() => setDetails(null)} />}
+      {details === 'leaderboard' && <RankedLeaderboardDialog close={() => setDetails(null)} />}
     </Room>
   );
 }

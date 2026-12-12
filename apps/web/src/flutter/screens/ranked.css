@@ -17,6 +17,111 @@
   margin: 8px 0 16px;
 }
 
+.f-ranked-lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.f-ranked-help {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #96784c;
+  border-radius: 50%;
+  background: #fff3d2;
+  color: #5b442a;
+}
+
+.f-ranked-rules {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.f-ranked-rules dt {
+  font-weight: 800;
+}
+
+.f-ranked-rules dd {
+  margin: 0 0 10px;
+}
+
+.f-ranked-own-position {
+  border-radius: 10px;
+  background: #e3ebd8;
+  padding: 10px 12px;
+}
+
+.f-ranked-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.f-ranked-pager .f-button {
+  padding-inline: 8px;
+  font-size: 13px;
+}
+
+.f-ranked-pager > span {
+  font-size: 13px;
+  text-align: center;
+}
+
+.f-ranked-leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.f-ranked-leaderboard caption {
+  padding: 4px 0 8px;
+  text-align: left;
+  color: #594a36;
+}
+
+.f-ranked-leaderboard th,
+.f-ranked-leaderboard td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #d9c8a6;
+}
+
+.f-ranked-leaderboard th:last-child,
+.f-ranked-leaderboard td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-ranked-leaderboard-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.f-ranked-leaderboard-player img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.f-ranked-leaderboard-player small {
+  display: block;
+  color: #594a36;
+}
+
+.f-ranked-own-row {
+  background: #eff2dd;
+}
+
 .f-ranked-note {
   color: #594a36;
   font-size: 14px;
@@ -38,11 +143,6 @@
   padding: 8px 3px;
   border-radius: 12px;
   font-size: 12px;
-}
-
-.f-ranked-tiers li[aria-current] {
-  background: #e0ead7;
-  outline: 1px solid #72866b;
 }
 
 .f-ranked-tiers img,

@@ -32,8 +32,7 @@ test('two players race through rapid questions with individual skip penalties', 
       ).ok(),
     ).toBe(true);
     await target.goto('/');
-    await target.locator('.f-identity').click();
-    await target.getByRole('button', { name: 'Đấu xếp hạng' }).click();
+    await target.getByRole('button', { name: 'Đấu xếp hạng', exact: true }).click();
     await expect(target.getByText('1000 Elo')).toBeVisible();
     await expect(target.locator('.f-ranked-badge')).toHaveJSProperty('complete', true);
   }

@@ -3,10 +3,12 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import {
   rankForElo,
   rankedDurationMs,
+  rankedLeaderboardPageSize,
   rankedSkipDelayMs,
   startingElo,
   type JlptLevel,
   type RankedAnswer,
+  type RankedLeaderboard,
   type RankedMatchView,
   type RankedScore,
   type RankedStatus,
@@ -95,6 +97,82 @@ function isCorrect(submitted: RankedAnswer, expected: RankedAnswer): boolean {
 @Injectable()
 export class RankedService {
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  async leaderboard(userId: string, page: number): Promise<RankedLeaderboard> {
+    const isYou = { $eq: ['$ownerId', userId] };
+    const anonymous = 'Trường ẩn danh';
+    const [result]: {
+      entries: RankedLeaderboard['entries'];
+      you: NonNullable<RankedLeaderboard['you']>[];
+      total: { count: number }[];
+    }[] = await this.db.schools
+      .aggregate([
+        {
+          $project: {
+            _id: 0,
+            ownerId: 1,
+            visitsEnabled: 1,
+            schoolName: '$state.profile.schoolName',
+          },
+        },
+        {
+          $lookup: {
+            from: this.db.rankedPlayers.collection.name,
+            localField: 'ownerId',
+            foreignField: '_id',
+            pipeline: [{ $project: { _id: 0, elo: 1, lastMatch: 1 } }],
+            as: 'ranked',
+          },
+        },
+        { $set: { ranked: { $first: '$ranked' } } },
+        {
+          $project: {
+            ownerId: 1,
+            visitsEnabled: 1,
+            schoolName: 1,
+            elo: { $ifNull: ['$ranked.elo', startingElo] },
+            played: { $eq: [{ $type: '$ranked.lastMatch' }, 'string'] },
+          },
+        },
+        // Rank Elo ties globally before slicing each page in a stable order.
+        { $setWindowFields: { sortBy: { elo: -1 }, output: { position: { $rank: {} } } } },
+        { $sort: { elo: -1, played: -1, ownerId: 1 } },
+        {
+          $facet: {
+            entries: [
+              { $skip: (page - 1) * rankedLeaderboardPageSize },
+              { $limit: rankedLeaderboardPageSize },
+              {
+                $project: {
+                  position: 1,
+                  elo: 1,
+                  played: 1,
+                  isYou,
+                  name: {
+                    $cond: [
+                      { $or: [{ $ifNull: ['$visitsEnabled', true] }, isYou] },
+                      { $ifNull: ['$schoolName', anonymous] },
+                      anonymous,
+                    ],
+                  },
+                },
+              },
+            ],
+            you: [{ $match: { ownerId: userId } }, { $project: { position: 1, elo: 1 } }],
+            total: [{ $count: 'count' }],
+          },
+        },
+      ])
+      .allowDiskUse(true);
+    const totalPlayers = result?.total[0]?.count ?? 0;
+    return {
+      page,
+      totalPages: Math.max(1, Math.ceil(totalPlayers / rankedLeaderboardPageSize)),
+      totalPlayers,
+      entries: result?.entries ?? [],
+      you: result?.you[0] ?? null,
+    };
+  }
 
   async status(userId: string): Promise<RankedStatus> {
     const player: Player | null = await this.db.rankedPlayers.findById(userId).lean();

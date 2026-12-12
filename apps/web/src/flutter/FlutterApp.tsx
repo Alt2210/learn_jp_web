@@ -455,27 +455,38 @@ export default function FlutterApp() {
                 </GameButton>
               </div>
             </div>
-            <nav className="f-dock">
-              {[
-                ['assignment_rounded', 'Nhiệm vụ', '#f4c76c', 'journal'],
-                ['menu_book_rounded', 'Bài học', '#b8d78f', 'learning'],
-                ['holiday_village_rounded', 'Trường học', '#72ab89', 'campus'],
-                ['sports_esports_rounded', 'Minigame', '#edab8f', 'minigames'],
-                ['insights_rounded', 'Học vụ', '#a6cdd9', 'report'],
-              ].map(([icon, label, color, name]) => (
-                <button
-                  key={name}
-                  className={name === 'campus' ? 'selected' : ''}
-                  onClick={() => (name === 'campus' ? setReset((n) => n + 1) : push({ name }))}
-                >
-                  <span style={{ background: color }}>
-                    <Icon name={icon} size={name === 'campus' ? 31 : 25} />
-                  </span>
-                  <b>{label}</b>
-                  {name === 'journal' && ready && <i />}
-                </button>
-              ))}
-            </nav>
+            <div className="f-campus-dock">
+              <nav className="f-dock">
+                {[
+                  ['assignment_rounded', 'Nhiệm vụ', '#f4c76c', 'journal'],
+                  ['menu_book_rounded', 'Bài học', '#b8d78f', 'learning'],
+                  ['holiday_village_rounded', 'Trường học', '#72ab89', 'campus'],
+                  ['sports_esports_rounded', 'Minigame', '#edab8f', 'minigames'],
+                  ['insights_rounded', 'Học vụ', '#a6cdd9', 'report'],
+                ].map(([icon, label, color, name]) => (
+                  <button
+                    key={name}
+                    className={name === 'campus' ? 'selected' : ''}
+                    onClick={() => (name === 'campus' ? setReset((n) => n + 1) : push({ name }))}
+                  >
+                    <span style={{ background: color }}>
+                      <Icon name={icon} size={name === 'campus' ? 31 : 25} />
+                    </span>
+                    <b>{label}</b>
+                    {name === 'journal' && ready && <i />}
+                  </button>
+                ))}
+              </nav>
+              <GameButton
+                className="f-ranked-entry"
+                color="#ffc86e"
+                title="Đấu xếp hạng"
+                onClick={() => push({ name: 'ranked' })}
+              >
+                <img className="f-ranked-entry-icon" src="/assets/art/ranking/rank.png" alt="" />
+                <span>Đấu xếp hạng</span>
+              </GameButton>
+            </div>
           </>
         )}
         <div className="f-map-controls">
@@ -590,7 +601,7 @@ export default function FlutterApp() {
               Ghé thăm trường
             </button>
             <button onClick={() => push({ name: 'ranked' })}>
-              <Icon name="emoji_events_rounded" />
+              <img className="f-ranked-entry-icon" src="/assets/art/ranking/rank.png" alt="" />
               Đấu xếp hạng
             </button>
             <h3>VĂN PHÒNG HIỆU TRƯỞNG</h3>

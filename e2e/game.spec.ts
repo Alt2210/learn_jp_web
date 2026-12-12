@@ -26,10 +26,30 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
     }),
   );
   await page.route('**/api/school', (r) => r.fulfill({ json: school }));
+  await page.route('**/api/ranked', (r) =>
+    r.fulfill({ json: { elo: 1000, serverTime: Date.now(), searching: false, match: null } }),
+  );
+  await page.route(/\/api\/ranked\/leaderboard\?/, (r) => {
+    const pageNumber = Number(new URL(r.request().url()).searchParams.get('page'));
+    return r.fulfill({
+      json: {
+        entries:
+          pageNumber === 1
+            ? [{ position: 1, name: 'Trường Aoi', elo: 1500, isYou: false, played: true }]
+            : [{ position: 33, name: 'Học viện Sakura', elo: 1000, isYou: true, played: false }],
+        you: { position: 33, elo: 1000 },
+        page: pageNumber,
+        totalPages: 2,
+        totalPlayers: 35,
+      },
+    });
+  });
   await fs.mkdir('.local/parity', { recursive: true });
   for (const [width, height] of [
+    [320, 568],
     [390, 844],
     [1366, 900],
+    [740, 390],
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -70,6 +90,49 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
         )
         .toBe(true);
       await cdp.detach();
+    }
+    const ranked = page.getByRole('button', { name: 'Đấu xếp hạng', exact: true });
+    await expect(ranked.getByText('Đấu xếp hạng', { exact: true })).toBeVisible();
+    const icon = ranked.locator('img');
+    await expect(icon).toHaveAttribute('src', '/assets/art/ranking/rank.png');
+    await expect
+      .poll(() => icon.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    const bounds = await ranked.boundingBox();
+    expect(bounds).not.toBeNull();
+    const dock = await page.locator('.f-dock').boundingBox();
+    expect(bounds!.width).toBe(dock!.height);
+    expect(bounds!.height).toBe(dock!.height);
+    expect(width - (bounds!.x + bounds!.width)).toBe(12);
+    expect(height - (bounds!.y + bounds!.height)).toBe(12);
+    expect(bounds!.y).toBe(dock!.y);
+    expect(bounds!.x).toBeGreaterThan(dock!.x + dock!.width);
+    if (width >= 600) expect(dock!.x + dock!.width / 2).toBe(width / 2);
+    const objective = await page.locator('.f-objective').boundingBox();
+    expect(objective!.y + objective!.height).toBeLessThan(bounds!.y);
+    await ranked.click();
+    await expect(page.getByRole('heading', { name: 'Đấu xếp hạng' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();
+    if (width === 390) {
+      await page.getByRole('button', { name: 'Luật chơi' }).click();
+      const rules = page.getByRole('dialog', { name: 'Luật đấu xếp hạng' });
+      await expect(rules).toContainText('Bỏ qua khóa câu tiếp theo trong 3 giây');
+      await expect(rules.getByText('Thách Đấu')).toBeVisible();
+      await rules.getByRole('button', { name: 'Đóng' }).click();
+      await page.getByRole('button', { name: 'Bảng xếp hạng' }).click();
+      const board = page.getByRole('dialog', { name: 'Bảng xếp hạng' });
+      await expect(board).toContainText('#33 · 1000 Elo');
+      await expect(board.getByRole('table')).toContainText('Trường Aoi');
+      await expect(board.getByRole('table')).toContainText('Bạch Kim');
+      await expect(board.getByRole('button', { name: 'Trang trước' })).toBeDisabled();
+      await board.getByRole('button', { name: 'Trang sau' }).click();
+      await expect(board.getByRole('status')).toHaveText('Trang 2/2');
+      await expect(board.getByRole('table')).toContainText('Chưa đấu');
+      await expect(board.getByRole('table')).not.toContainText('Trường Aoi');
+      await expect(board.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+      await board.getByRole('button', { name: 'Trang trước' }).click();
+      await expect(board.getByRole('table')).toContainText('Trường Aoi');
+      await board.getByRole('button', { name: 'Đóng' }).click();
     }
   }
 });

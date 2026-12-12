@@ -125,6 +125,22 @@ describe('NestJS với MongoDB replica set thực', () => {
     const otherCsrf = otherSession.body.csrf;
     const otherId = otherSession.body.user.id;
     expect((await request(app.getHttpServer()).get(ranked)).status).toBe(401);
+    const boardPath = ranked + '/leaderboard';
+    expect((await request(app.getHttpServer()).get(boardPath)).status).toBe(401);
+    const initialBoard = await agent.get(boardPath);
+    expect(initialBoard.body).toMatchObject({
+      page: 1,
+      totalPages: 1,
+      totalPlayers: 2,
+      you: { position: 1, elo: 1000 },
+    });
+    expect(initialBoard.body.entries).toHaveLength(2);
+    expect(initialBoard.body.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ isYou: true, position: 1, elo: 1000, played: false }),
+        expect.objectContaining({ isYou: false, position: 1, elo: 1000, played: false }),
+      ]),
+    );
     expect((await agent.post(ranked + '/queue')).status).toBe(403);
     expect((await agent.get(ranked)).body.elo).toBe(1000);
     const joined = await agent.post(ranked + '/queue').set('x-csrf-token', csrf);
@@ -208,6 +224,29 @@ describe('NestJS với MongoDB replica set thực', () => {
     });
     expect((await submit(agent, csrf, 59, 0)).body.elo).toBe(1016);
 
+    const privateSchool = await db.schools
+      .findOneAndUpdate({ ownerId: otherId }, { $set: { visitsEnabled: false } })
+      .lean();
+    try {
+      const board = await agent.get(boardPath);
+      expect(board.body).toEqual({
+        entries: [
+          { position: 1, name: profile.schoolName, elo: 1016, isYou: true, played: true },
+          { position: 2, name: 'Trường ẩn danh', elo: 984, isYou: false, played: true },
+        ],
+        you: { position: 1, elo: 1016 },
+        page: 1,
+        totalPages: 1,
+        totalPlayers: 2,
+      });
+      expect((await other.get(boardPath)).body.you).toEqual({ position: 2, elo: 984 });
+    } finally {
+      await db.schools.updateOne(
+        { ownerId: otherId },
+        { $set: { visitsEnabled: privateSchool.visitsEnabled !== false } },
+      );
+    }
+
     await agent.post(ranked + '/queue').set('x-csrf-token', csrf);
     const second = await other.post(ranked + '/queue').set('x-csrf-token', otherCsrf);
     const secondId = second.body.match.id;
@@ -232,6 +271,56 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(timedOut.body.match.result.outcome).toBe('loss');
     expect(timeoutWinner.body.match.result.outcome).toBe('win');
     expect(timedOut.body.elo + timeoutWinner.body.elo).toBe(2000);
+  });
+  it('paginates all schools, preserving ties across pages and including unplayed accounts', async () => {
+    const players = Array.from({ length: 26 }, (_, index) => ({
+      _id: 'leaderboard-fixture-' + index,
+      elo: index === 25 ? 1300 : 1200,
+      lastMatch: 'leaderboard-fixture-round',
+    }));
+    const unplayedOwner = 'leaderboard-fixture-unplayed';
+    const ids = players.map(({ _id }) => _id);
+    const owners = [...ids, unplayedOwner];
+    try {
+      await db.rankedPlayers.insertMany(players);
+      await db.schools.insertMany(
+        owners.map((ownerId) => ({
+          ownerId,
+          version: 0,
+          state: { profile: { schoolName: ownerId === unplayedOwner ? 'New school' : ownerId } },
+        })),
+      );
+      const endpoint = '/api/ranked/leaderboard';
+      const first = await agent.get(endpoint);
+      expect(first.status, first.text).toBe(200);
+      expect(first.body).toMatchObject({ page: 1, totalPages: 2, totalPlayers: 29 });
+      expect(first.body.entries).toHaveLength(25);
+      expect(first.body.entries[0]).toMatchObject({ position: 1, elo: 1300 });
+      expect(first.body.entries[24]).toMatchObject({ position: 2, elo: 1200 });
+      expect(first.body.entries.every((entry: { isYou: boolean }) => !entry.isYou)).toBe(true);
+
+      const next = await agent.get(endpoint).query({ page: 2 });
+      expect(next.status, next.text).toBe(200);
+      expect(next.body).toMatchObject({ page: 2, totalPages: 2, totalPlayers: 29 });
+      expect(next.body.entries).toHaveLength(4);
+      expect(next.body.entries[0]).toMatchObject({ position: 2, elo: 1200 });
+      expect(next.body.entries[0].name).not.toBe(first.body.entries[24].name);
+      expect(next.body.entries[2]).toEqual({
+        position: 28,
+        name: 'New school',
+        elo: 1000,
+        isYou: false,
+        played: false,
+      });
+      const status = await agent.get('/api/ranked');
+      expect(first.body.you).toEqual({ position: 29, elo: status.body.elo });
+      expect(next.body.you).toEqual(first.body.you);
+      expect((await agent.get(endpoint).query({ page: 3 })).body.entries).toEqual([]);
+      expect((await agent.get(endpoint).query({ page: 0 })).status).toBe(400);
+    } finally {
+      await db.schools.deleteMany({ ownerId: { $in: owners } });
+      await db.rankedPlayers.deleteMany({ _id: { $in: ids } });
+    }
   });
   it('reading the current session repeatedly does not consume authentication write limits', async () => {
     for (let i = 0; i < 55; i++) expect((await agent.get('/api/auth/me')).status).toBe(200);

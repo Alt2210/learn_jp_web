@@ -7,10 +7,12 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { rankedLeaderboardPageSize } from '@learnjp/shared';
 import { SessionGuard, type UserRequest } from '../auth';
 import { RankedService } from '../ranked/ranked.service';
 
@@ -24,6 +26,14 @@ const responseSchema = z.object({
     ])
     .nullable(),
 });
+const leaderboardQuery = z.object({
+  page: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(Math.floor(Number.MAX_SAFE_INTEGER / rankedLeaderboardPageSize))
+    .default(1),
+});
 
 @Controller('api/ranked')
 @UseGuards(SessionGuard)
@@ -34,6 +44,12 @@ export class RankedController {
   @Header('Cache-Control', 'private, no-store')
   status(@Req() req: UserRequest) {
     return this.ranked.status(req.user.id);
+  }
+
+  @Get('leaderboard')
+  @Header('Cache-Control', 'private, no-store')
+  leaderboard(@Req() req: UserRequest, @Query() query: unknown) {
+    return this.ranked.leaderboard(req.user.id, leaderboardQuery.parse(query).page);
   }
 
   @Post('queue')

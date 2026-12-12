@@ -58,7 +58,8 @@ npm.cmd run dev
 
 ## Đấu xếp hạng
 
-- Bấm tên trường của bạn, chọn **Đấu xếp hạng** rồi bấm **Tìm trận**. Hệ thống ghép hai người có Elo gần nhau và mở rộng khoảng tìm kiếm khi chờ lâu. Có thể quay lại màn hình xếp hạng để tiếp tục trận đang diễn ra.
+- Bấm nút **Đấu xếp hạng** ở góc dưới bên phải, cạnh thanh điều hướng, rồi chọn **Tìm trận**. Hệ thống ghép hai người có Elo gần nhau và mở rộng khoảng tìm kiếm khi chờ lâu. Có thể quay lại màn hình xếp hạng để tiếp tục trận đang diễn ra.
+- Trong phòng đấu, bấm **Bảng xếp hạng** để xem tất cả người chơi theo Elo và vị trí của mình. Mỗi trang có tối đa 25 người. Tài khoản chưa đấu xuất hiện với 1.000 Elo và nhãn **Chưa đấu**. Cùng Elo thì cùng thứ hạng. Nếu trường đã đóng quyền ghé thăm, người khác thấy tên hiển thị **Trường ẩn danh**. Nút **ⓘ** mở luật chơi và các mốc lên bậc.
 - Hai người làm cùng một chuỗi tối đa 60 câu trong 120 giây. Câu tiếp theo xuất hiện sau mỗi lượt trả lời. Có 48 câu trắc nghiệm nhanh về từ vựng và ngữ pháp, xen kẽ câu đọc Kanji, xếp câu, đọc hiểu và nghe hiểu.
 - Câu nhanh đúng được 1 điểm. Câu đọc hoặc nghe đúng được 2 điểm. Bỏ qua một câu được 0 điểm và khóa câu tiếp theo trong 3 giây, trong khi đồng hồ trận vẫn chạy.
 - Điểm cao hơn thắng. Khi bằng điểm, ưu tiên người hoàn thành cả đề sớm hơn. Nếu cả hai chưa hoàn thành, người chạm tổng điểm cuối sớm hơn thắng. Hệ thống xử hòa khi cả hai chưa hoàn thành và cùng 0 điểm, hoặc khi chỉ số dùng để phân thắng bại cũng bằng nhau.
