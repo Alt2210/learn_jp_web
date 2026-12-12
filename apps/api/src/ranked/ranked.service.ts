@@ -1,16 +1,31 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  dayKey,
   rankForElo,
+  rankedAudioMs,
   rankedDurationMs,
+  rankedIntroMs,
+  rankedDailyRewardWins,
+  rankedWinReward,
   rankedLeaderboardPageSize,
+  rankedListeningMs,
+  rankedReadingMs,
+  rankedSectionBreakMs,
   rankedSkipDelayMs,
+  rankedSpeedMs,
   startingElo,
   type JlptLevel,
   type RankedAnswer,
   type RankedLeaderboard,
+  type RankedHistoryEntry,
+  type RankedResult,
   type RankedMatchView,
+  type RankedPhase,
+  type RankedReviewItem,
   type RankedScore,
+  type RankedSection,
+  type RankedSectionScores,
   type RankedStatus,
 } from '@learnjp/shared';
 import type { ClientSession } from 'mongoose';
@@ -18,7 +33,6 @@ import { Database } from '../database';
 import { rankedQuestions, type GradedRankedQuestion } from './question-bank';
 
 const heartbeatMs = 15_000;
-const countdownMs = 4_000;
 
 interface Player {
   _id: string;
@@ -27,26 +41,157 @@ interface Player {
   lastMatch: string | null;
   queuedAt: number | null;
   heartbeatAt: number | null;
+  rewardDay?: string;
+  rewardWins?: number;
 }
 
 interface Competitor extends RankedScore {
   userId: string;
+  nextQuestion?: number;
   blockedUntil?: number;
   scoreReachedAt?: number;
+  responses?: { index: number; submitted: RankedAnswer; correct: boolean }[];
 }
 
 interface Match {
   _id: string;
   level: JlptLevel;
+  phased?: boolean;
+  sectionBreakMs?: number;
+  questionKey?: string;
   startsAt: number;
   endsAt: number;
   players: [Competitor, Competitor];
   questions: GradedRankedQuestion[];
-  result: { winner: string | null; changes: [number, number] } | null;
+  result: {
+    winner: string | null;
+    changes: [number, number];
+    reward?: typeof rankedWinReward;
+  } | null;
 }
 
-function scoreView({ name, elo, score, answered, elapsedMs }: Competitor): RankedScore {
-  return { name, elo, score, answered, elapsedMs };
+function questionToken(key: string, userId: string, index: number): string {
+  return createHmac('sha256', key)
+    .update(userId + ':' + index)
+    .digest('hex');
+}
+
+type PhaseWindow = { first: number; limit: number } & (
+  | { phase: Exclude<RankedPhase, { kind: 'break' }> }
+  | { phase: Omit<Extract<RankedPhase, { kind: 'break' }>, 'youPoints' | 'opponentPoints'> }
+);
+
+function phaseAt(match: Match, now: number): PhaseWindow | null {
+  if (now < match.startsAt || now >= match.endsAt) return null;
+  const breakMs = match.sectionBreakMs ?? 0;
+  const speedEndsAt = match.startsAt + rankedSpeedMs;
+  const readingAt = speedEndsAt + breakMs;
+  const readingEndsAt = readingAt + rankedReadingMs;
+  const listeningAt = readingEndsAt + breakMs;
+  const listeningEndsAt = listeningAt + 2 * rankedListeningMs;
+  const firstReading = match.questions.length - 4;
+  const firstListening = firstReading + 2;
+
+  function sectionBreak(
+    section: RankedSection,
+    startsAt: number,
+    first: number,
+    limit: number,
+  ): PhaseWindow {
+    return {
+      first,
+      limit,
+      phase: { kind: 'break', section, startsAt, endsAt: startsAt + breakMs },
+    };
+  }
+
+  if (now < speedEndsAt) {
+    return {
+      first: 0,
+      limit: firstReading,
+      phase: { kind: 'speed', startsAt: match.startsAt, endsAt: speedEndsAt },
+    };
+  }
+  if (now < readingAt) return sectionBreak('speed', speedEndsAt, 0, firstReading);
+  if (now < readingEndsAt) {
+    return {
+      first: firstReading,
+      limit: firstListening,
+      phase: { kind: 'reading', startsAt: readingAt, endsAt: readingEndsAt },
+    };
+  }
+  if (now < listeningAt)
+    return sectionBreak('reading', readingEndsAt, firstReading, firstListening);
+  if (now >= listeningEndsAt)
+    return sectionBreak('listening', listeningEndsAt, firstListening, match.questions.length);
+  const number = now < listeningAt + rankedListeningMs ? 1 : 2;
+  const first = firstListening + number - 1;
+  const startsAt = listeningAt + (number - 1) * rankedListeningMs;
+  const question = match.questions[first]?.question;
+  if (question?.kind !== 'listening') return null;
+  return {
+    first,
+    limit: first + 1,
+    phase: {
+      kind: 'listening',
+      number,
+      startsAt,
+      endsAt: startsAt + rankedListeningMs,
+      answerOpensAt: startsAt + rankedAudioMs,
+      audioUrl: question.audioUrl,
+      prompt: question.prompt,
+    },
+  };
+}
+
+function sectionPoints(match: Match, player: Competitor, first: number, limit: number): number {
+  return (player.responses ?? []).reduce(
+    (points, response) =>
+      response.correct && response.index >= first && response.index < limit
+        ? points + (match.questions[response.index]?.points ?? 1)
+        : points,
+    0,
+  );
+}
+
+function historySections(match: Match, player: Competitor): RankedSectionScores | null {
+  const speed = match.questions.length - 4;
+  const reading = speed + 2;
+  const sections = {
+    speed: sectionPoints(match, player, 0, speed),
+    reading: sectionPoints(match, player, speed, reading),
+    listening: sectionPoints(match, player, reading, match.questions.length),
+  };
+  return match.phased && sections.speed + sections.reading + sections.listening === player.score
+    ? sections
+    : null;
+}
+
+function resultFor(match: Match, index: number): RankedResult | null {
+  const result = match.result;
+  if (!result) return null;
+  const outcome =
+    result.winner === null
+      ? 'draw'
+      : result.winner === match.players[index].userId
+        ? 'win'
+        : 'loss';
+  return {
+    outcome,
+    eloChange: result.changes[index],
+    ...(outcome === 'win' && result.reward ? { reward: result.reward } : {}),
+  };
+}
+
+function scoreView({
+  name,
+  elo,
+  score,
+  answered,
+  elapsedMs,
+  schoolLevel,
+}: Competitor): RankedScore {
+  return { name, elo, score, answered, elapsedMs, schoolLevel };
 }
 
 function winnerOf([a, b]: Match['players']): string | null {
@@ -62,9 +207,10 @@ function winnerOf([a, b]: Match['players']): string | null {
 function readyToSettle(match: Match, now: number): boolean {
   return (
     now >= match.endsAt ||
-    match.players.every(
-      (player) => player.elapsedMs !== null && match.startsAt + player.elapsedMs <= now,
-    )
+    (!match.phased &&
+      match.players.every(
+        (player) => player.elapsedMs !== null && match.startsAt + player.elapsedMs <= now,
+      ))
   );
 }
 
@@ -97,6 +243,32 @@ function isCorrect(submitted: RankedAnswer, expected: RankedAnswer): boolean {
 @Injectable()
 export class RankedService {
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  async history(userId: string): Promise<RankedHistoryEntry[]> {
+    await this.status(userId);
+    const matches: Match[] = await this.db.rankedMatches
+      .find({ 'players.userId': userId, 'result.changes': { $exists: true } })
+      .sort({ endsAt: -1, _id: -1 })
+      .limit(10)
+      .lean();
+    return matches.map((match) => {
+      const index = match.players.findIndex((entry) => entry.userId === userId);
+      const player = match.players[index];
+      const opponent = match.players[1 - index];
+      return {
+        id: match._id,
+        endedAt: match.endsAt,
+        level: match.level,
+        opponent: opponent.name,
+        score: player.score,
+        opponentScore: opponent.score,
+        sections: historySections(match, player),
+        opponentSections: historySections(match, opponent),
+        eloBefore: player.elo,
+        result: resultFor(match, index)!,
+      };
+    });
+  }
 
   async leaderboard(userId: string, page: number): Promise<RankedLeaderboard> {
     const isYou = { $eq: ['$ownerId', userId] };
@@ -267,24 +439,30 @@ export class RankedService {
         .lean();
       if (!b) return;
 
-      const names: { ownerId: string; state: { profile: { schoolName: string } } }[] =
-        await this.db.schools
-          .find({ ownerId: { $in: [a._id, b._id] } })
-          .select('ownerId state.profile.schoolName')
-          .session(tx)
-          .lean();
-      const competitor = (player: Player): Competitor => ({
-        userId: player._id,
-        name:
-          names.find((school) => school.ownerId === player._id)?.state.profile.schoolName ??
-          'Trường khách',
-        elo: player.elo,
-        score: 0,
-        answered: 0,
-        elapsedMs: null,
-      });
-      const level = rankForElo(Math.min(a.elo, b.elo)).level;
-      const startsAt = Date.now() + countdownMs;
+      const schools: {
+        ownerId: string;
+        state: { profile: { schoolName: string }; xp?: number };
+      }[] = await this.db.schools
+        .find({ ownerId: { $in: [a._id, b._id] } })
+        .select('ownerId state.profile.schoolName state.xp')
+        .session(tx)
+        .lean();
+      const competitor = (player: Player): Competitor => {
+        const school = schools.find((entry) => entry.ownerId === player._id)?.state;
+        return {
+          userId: player._id,
+          name: school?.profile.schoolName ?? 'Trường khách',
+          schoolLevel: 1 + Math.floor((school?.xp ?? 0) / 120),
+          elo: player.elo,
+          score: 0,
+          answered: 0,
+          elapsedMs: null,
+        };
+      };
+      const elo = Math.min(a.elo, b.elo);
+      const level = rankForElo(elo).level;
+      const questions = rankedQuestions(level, elo);
+      const startsAt = Date.now() + rankedIntroMs;
       const id = randomUUID();
       const updated = await this.db.rankedPlayers.updateMany(
         { _id: { $in: [a._id, b._id] }, activeMatch: null },
@@ -297,9 +475,12 @@ export class RankedService {
           {
             _id: id,
             level,
+            phased: true,
+            sectionBreakMs: rankedSectionBreakMs,
+            questionKey: randomBytes(32).toString('hex'),
             startsAt,
             endsAt: startsAt + rankedDurationMs,
-            questions: rankedQuestions(level),
+            questions,
             players: [competitor(a), competitor(b)],
             result: null,
           },
@@ -323,6 +504,7 @@ export class RankedService {
     id: string,
     index: number,
     answer: RankedAnswer | null,
+    token?: string,
   ): Promise<RankedStatus> {
     const receivedAt = Date.now();
     await this.db.connection.transaction(async (tx) => {
@@ -335,22 +517,48 @@ export class RankedService {
         return;
       }
       if (receivedAt < match.startsAt) throw new ConflictException('Trận chưa bắt đầu.');
-      if (index < player.answered) return;
+      const next = match.phased ? (player.nextQuestion ?? 0) : player.answered;
+      if (index < next) return;
+      const window = match.phased ? phaseAt(match, receivedAt) : null;
+      if (
+        match.phased &&
+        (!window ||
+          window.phase.kind === 'break' ||
+          index !== Math.max(next, window.first) ||
+          index >= window.limit)
+      )
+        throw new ConflictException('Câu hỏi đã hết giờ hoặc đã chuyển phần.');
       const question = match.questions[index];
-      if (index !== player.answered || !question)
+      if ((!match.phased && index !== next) || !question)
         throw new ConflictException('Câu hỏi đã thay đổi. Hãy đồng bộ lại.');
+      if (
+        window?.phase.kind === 'listening' &&
+        (answer === null || receivedAt < window.phase.answerOpensAt)
+      )
+        throw new ConflictException('Chỉ được chọn đáp án trong 5 giây cuối của câu nghe.');
       if ((player.blockedUntil ?? 0) > receivedAt)
         throw new ConflictException('Hãy đợi hết 3 giây phạt trước khi tiếp tục.');
+      if (match.questionKey) {
+        const expected = Buffer.from(questionToken(match.questionKey, userId, index), 'hex');
+        const supplied = Buffer.from(token ?? '', 'hex');
+        if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
+          throw new ConflictException('Hãy tải câu hỏi hiện tại trước khi trả lời.');
+      }
       let completedAt = receivedAt;
       if (answer === null) {
         completedAt += rankedSkipDelayMs;
         player.blockedUntil = completedAt;
-      } else if (isCorrect(answer, question.answer)) {
-        player.score += question.points ?? 1;
-        player.scoreReachedAt = receivedAt;
+      } else {
+        const correct = isCorrect(answer, question.answer);
+        (player.responses ??= []).push({ index, submitted: answer, correct });
+        if (correct) {
+          player.score += question.points ?? 1;
+          player.scoreReachedAt = receivedAt;
+        }
       }
       player.answered++;
-      if (player.answered === match.questions.length && completedAt <= match.endsAt)
+      if (match.phased) player.nextQuestion = index + 1;
+      else if (player.answered === match.questions.length && completedAt <= match.endsAt)
         player.elapsedMs = completedAt - match.startsAt;
       if (readyToSettle(match, receivedAt)) {
         await this.settle(match, tx);
@@ -365,14 +573,78 @@ export class RankedService {
     return this.status(userId);
   }
 
+  async review(userId: string, id: string): Promise<RankedReviewItem[]> {
+    const match: Match | null = await this.db.rankedMatches
+      .findOne({ _id: id, 'players.userId': userId })
+      .lean();
+    const player = match?.players.find((entry) => entry.userId === userId);
+    if (!match || !player) throw new NotFoundException('Không tìm thấy trận đấu.');
+    if (!match.result) throw new ConflictException('Có thể xem lại sau khi trận kết thúc.');
+    const responses = new Map(player.responses?.map((response) => [response.index, response]));
+    return match.questions.map((item, index) => {
+      const number =
+        match.phased && item.question.kind === 'reading'
+          ? index - (match.questions.length - 4) + 1
+          : match.phased && item.question.kind === 'listening'
+            ? index - (match.questions.length - 2) + 1
+            : index + 1;
+      const response = responses.get(index);
+      return {
+        index,
+        number,
+        question: item.question,
+        submitted: response?.submitted ?? null,
+        expected: item.answer,
+        correct: response?.correct ?? null,
+        points: item.points ?? 1,
+      };
+    });
+  }
+
   private async settle(match: Match, tx: ClientSession) {
     const winner = winnerOf(match.players);
     const changes = eloChanges(match.players, winner);
-    await this.db.rankedMatches.updateOne(
+    const settled = await this.db.rankedMatches.updateOne(
       { _id: match._id, result: null },
       { $set: { players: match.players, result: { winner, changes } } },
       { session: tx },
     );
+    if (!settled.modifiedCount) return;
+    if (winner && match.players.every((player) => player.responses?.length)) {
+      const day = dayKey(new Date(match.endsAt));
+      const account: Player | null = await this.db.rankedPlayers
+        .findById(winner)
+        .session(tx)
+        .lean();
+      const count = account?.rewardDay === day ? (account.rewardWins ?? 0) : 0;
+      if (count < rankedDailyRewardWins) {
+        const school = await this.db.schools.updateOne(
+          { ownerId: winner },
+          {
+            $inc: {
+              'state.gold': rankedWinReward.gold,
+              'state.wood': rankedWinReward.wood,
+              'state.knowledge': rankedWinReward.knowledge,
+              'state.version': 1,
+              version: 1,
+            },
+          },
+          { session: tx },
+        );
+        if (school.modifiedCount) {
+          await this.db.rankedPlayers.updateOne(
+            { _id: winner },
+            { $set: { rewardDay: day, rewardWins: count + 1 } },
+            { session: tx },
+          );
+          await this.db.rankedMatches.updateOne(
+            { _id: match._id },
+            { $set: { 'result.reward': rankedWinReward } },
+            { session: tx },
+          );
+        }
+      }
+    }
     for (const [index, player] of match.players.entries()) {
       await this.db.rankedPlayers.updateOne(
         { _id: player.userId, activeMatch: match._id },
@@ -388,7 +660,23 @@ export class RankedService {
     const player = match.players[index];
     const blockedUntil =
       !match.result && (player.blockedUntil ?? 0) > now ? player.blockedUntil! : null;
-    const current = match.questions[player.answered];
+    const window = match.phased && !match.result ? phaseAt(match, now) : null;
+    const phase = window?.phase ?? null;
+    const opponent = match.players[1 - index];
+    const questionIndex = window
+      ? Math.max(window.first, player.nextQuestion ?? 0)
+      : player.answered;
+    const canAnswer =
+      !match.result &&
+      !blockedUntil &&
+      now >= match.startsAt &&
+      (!match.phased ||
+        (window &&
+          phase?.kind !== 'break' &&
+          questionIndex < window.limit &&
+          (phase?.kind !== 'listening' || now >= phase.answerOpensAt)));
+    const current = canAnswer ? match.questions[questionIndex] : undefined;
+    const last = player.responses?.at(-1);
     return {
       id: match._id,
       level: match.level,
@@ -396,17 +684,38 @@ export class RankedService {
       endsAt: match.endsAt,
       total: match.questions.length,
       you: scoreView(player),
-      opponent: scoreView(match.players[1 - index]),
+      opponent: scoreView(opponent),
       blockedUntil,
-      question:
-        !match.result && now >= match.startsAt && !blockedUntil && current
-          ? { ...current.question, points: current.points ?? 1 }
-          : null,
-      result: match.result && {
-        outcome:
-          match.result.winner === null ? 'draw' : match.result.winner === userId ? 'win' : 'loss',
-        eloChange: match.result.changes[index],
-      },
+      ...(match.phased
+        ? {
+            phase:
+              window?.phase.kind === 'break'
+                ? {
+                    ...window.phase,
+                    youPoints: sectionPoints(match, player, window.first, window.limit),
+                    opponentPoints: sectionPoints(match, opponent, window.first, window.limit),
+                  }
+                : (window?.phase ?? null),
+            phaseComplete: Boolean(
+              window && phase?.kind !== 'break' && questionIndex >= window.limit,
+            ),
+            ...(current ? { questionIndex } : {}),
+          }
+        : {}),
+      question: current ? { ...current.question, points: current.points ?? 1 } : null,
+      ...(current && match.questionKey
+        ? { questionToken: questionToken(match.questionKey, userId, questionIndex) }
+        : {}),
+      ...(!match.result && last
+        ? {
+            lastAnswer: {
+              index: last.index,
+              correct: last.correct,
+              points: last.correct ? (match.questions[last.index]?.points ?? 1) : 0,
+            },
+          }
+        : {}),
+      result: resultFor(match, index),
     };
   }
 }

@@ -116,7 +116,7 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
     if (width === 390) {
       await page.getByRole('button', { name: 'Luật chơi' }).click();
       const rules = page.getByRole('dialog', { name: 'Luật đấu xếp hạng' });
-      await expect(rules).toContainText('Bỏ qua khóa câu tiếp theo trong 3 giây');
+      await expect(rules).toContainText('khóa trả lời trong 3 giây');
       await expect(rules.getByText('Thách Đấu')).toBeVisible();
       await rules.getByRole('button', { name: 'Đóng' }).click();
       await page.getByRole('button', { name: 'Bảng xếp hạng' }).click();

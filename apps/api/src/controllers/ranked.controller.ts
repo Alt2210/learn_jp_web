@@ -18,6 +18,10 @@ import { RankedService } from '../ranked/ranked.service';
 
 const responseSchema = z.object({
   index: z.number().int().nonnegative(),
+  questionToken: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   answer: z
     .union([
       z.string().min(1).max(100),
@@ -52,6 +56,12 @@ export class RankedController {
     return this.ranked.leaderboard(req.user.id, leaderboardQuery.parse(query).page);
   }
 
+  @Get('history')
+  @Header('Cache-Control', 'private, no-store')
+  history(@Req() req: UserRequest) {
+    return this.ranked.history(req.user.id);
+  }
+
   @Post('queue')
   @Header('Cache-Control', 'private, no-store')
   join(@Req() req: UserRequest) {
@@ -73,7 +83,13 @@ export class RankedController {
   @Post('matches/:id/answers')
   @Header('Cache-Control', 'private, no-store')
   answer(@Req() req: UserRequest, @Param('id') id: string, @Body() body: unknown) {
-    const { index, answer } = responseSchema.parse(body);
-    return this.ranked.answer(req.user.id, z.uuid().parse(id), index, answer);
+    const { index, answer, questionToken } = responseSchema.parse(body);
+    return this.ranked.answer(req.user.id, z.uuid().parse(id), index, answer, questionToken);
+  }
+
+  @Get('matches/:id/review')
+  @Header('Cache-Control', 'private, no-store')
+  review(@Req() req: UserRequest, @Param('id') id: string) {
+    return this.ranked.review(req.user.id, z.uuid().parse(id));
   }
 }

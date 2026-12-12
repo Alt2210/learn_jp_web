@@ -1,23 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   rankForElo,
+  rankedIntroMs,
   type RankedAnswer,
   type RankedMatchView,
+  type RankedPhase,
   type RankedQuestion,
   type RankedScore,
+  type RankedSection,
   type RankedStatus,
 } from '@learnjp/shared';
-import { api } from '../../api';
+import { api, useApp } from '../../api';
 import { GameButton, Icon, Paper, Room } from '../ui';
 import { RankedLeaderboardDialog, RankedRules, rankIcon } from './RankedInfo';
+import RankedReview from './RankedReview';
+import RankedHistory from './RankedHistory';
 import './ranked.css';
 
 export default function Ranked({ back }: { back: () => void }) {
+  const userId = useApp((state) => state.user?.id);
+  const dismissedKey = 'learnjp-ranked-dismissed:' + userId;
   const [status, setStatus] = useState<RankedStatus>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
   const [details, setDetails] = useState<'rules' | 'leaderboard' | null>(null);
+  const [dismissedMatch, setDismissedMatch] = useState(() => {
+    try {
+      return sessionStorage.getItem(dismissedKey);
+    } catch {
+      return null;
+    }
+  });
+  const [showLastResult, setShowLastResult] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historicalReview, setHistoricalReview] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<RankedMatchView['lastAnswer']>();
+  const refreshedMatch = useRef<string | undefined>(undefined);
   const snapshot = useRef<RankedStatus | undefined>(undefined);
   const offset = useRef(0);
   const action = useRef(false);
@@ -28,7 +48,22 @@ export default function Ranked({ back }: { back: () => void }) {
     snapshot.current = next;
     setStatus(next);
     setNow(next.serverTime);
-    if (next.match && !next.match.result) setDetails(null);
+    if (next.match?.result?.reward && refreshedMatch.current !== next.match.id) {
+      refreshedMatch.current = next.match.id;
+      void useApp
+        .getState()
+        .refresh()
+        .catch(() => {
+          refreshedMatch.current = undefined;
+        });
+    }
+    if (next.match && !next.match.result) {
+      setDetails(null);
+      setReviewing(false);
+      setShowLastResult(false);
+      setHistoryOpen(false);
+      setHistoricalReview(null);
+    }
   }
 
   useEffect(() => {
@@ -52,10 +87,22 @@ export default function Ranked({ back }: { back: () => void }) {
           });
         await poll.current;
       }
-      const blockedUntil = snapshot.current?.match?.blockedUntil;
-      const remaining = blockedUntil ? blockedUntil - Date.now() - offset.current : 0;
-      if (!controller.signal.aborted)
-        nextPoll = setTimeout(tick, remaining > 0 ? Math.min(1300, remaining + 25) : 1300);
+      const match = snapshot.current?.match;
+      const phase = match?.phase;
+      const time = Date.now() + offset.current;
+      const deadlines = [
+        match?.startsAt,
+        match?.blockedUntil,
+        phase?.endsAt,
+        phase?.kind === 'listening' ? phase.answerOpensAt : undefined,
+      ];
+      const remaining = Math.min(
+        1300,
+        ...deadlines
+          .filter((deadline): deadline is number => typeof deadline === 'number' && deadline > time)
+          .map((deadline) => deadline - time + 25),
+      );
+      if (!controller.signal.aborted) nextPoll = setTimeout(tick, remaining);
     };
     void tick();
     const clock = setInterval(() => setNow(Date.now() + offset.current), 200);
@@ -65,6 +112,12 @@ export default function Ranked({ back }: { back: () => void }) {
       clearInterval(clock);
     };
   }, []);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(undefined), 950);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   async function send(path: string, init: RequestInit): Promise<RankedStatus | undefined> {
     if (action.current) return;
@@ -95,14 +148,49 @@ export default function Ranked({ back }: { back: () => void }) {
 
   const match = status?.match;
   const playing = match && !match.result;
+  const finished = match?.result ? match : null;
+  const showingResult = finished && (finished.id !== dismissedMatch || showLastResult);
+
+  function returnToLobby() {
+    if (finished) {
+      setDismissedMatch(finished.id);
+      try {
+        sessionStorage.setItem(dismissedKey, finished.id);
+      } catch {}
+    }
+    setShowLastResult(false);
+    setReviewing(false);
+    setHistoryOpen(false);
+    setHistoricalReview(null);
+  }
+
+  function roomBack() {
+    if (historicalReview) setHistoricalReview(null);
+    else if (historyOpen) setHistoryOpen(false);
+    else if (showingResult) {
+      if (reviewing) setReviewing(false);
+      else returnToLobby();
+    } else void leave();
+  }
+
   return (
     <Room
-      title="Đấu xếp hạng"
+      title={
+        historicalReview || reviewing
+          ? 'Xem lại bài làm'
+          : historyOpen
+            ? 'Lịch sử đấu'
+            : showingResult
+              ? 'Kết quả trận'
+              : 'Đấu xếp hạng'
+      }
       scene="office"
-      back={() => void leave()}
+      back={roomBack}
       width={760}
       actions={
-        !playing && (
+        !playing &&
+        !showingResult &&
+        !historyOpen && (
           <button
             className="f-ranked-help"
             type="button"
@@ -125,17 +213,47 @@ export default function Ranked({ back }: { back: () => void }) {
           <p role="status">Đang tải xếp hạng…</p>
         </Paper>
       ) : playing ? (
-        <MatchPanel
-          match={match}
-          now={now}
-          busy={busy}
-          submit={(answer) =>
-            void send('/ranked/matches/' + match.id + '/answers', {
-              method: 'POST',
-              body: JSON.stringify({ index: match.you.answered, answer }),
-            })
-          }
-        />
+        now < match.startsAt ? (
+          <MatchIntro match={match} now={now} />
+        ) : (
+          <MatchPanel
+            match={match}
+            now={now}
+            busy={busy}
+            feedback={feedback}
+            submit={async (answer) => {
+              const index = match.questionIndex ?? match.you.answered;
+              const next = await send('/ranked/matches/' + match.id + '/answers', {
+                method: 'POST',
+                body: JSON.stringify({
+                  index,
+                  questionToken: match.questionToken,
+                  answer,
+                }),
+              });
+              if (
+                answer !== null &&
+                next?.match?.id === match.id &&
+                next.match.lastAnswer?.index === index
+              )
+                setFeedback(next.match.lastAnswer);
+            }}
+          />
+        )
+      ) : historicalReview ? (
+        <RankedReview key={historicalReview} id={historicalReview} backToLobby={returnToLobby} />
+      ) : historyOpen ? (
+        <RankedHistory openReview={setHistoricalReview} />
+      ) : showingResult ? (
+        reviewing ? (
+          <RankedReview key={finished.id} id={finished.id} backToLobby={returnToLobby} />
+        ) : (
+          <RankedResult
+            match={finished}
+            review={() => setReviewing(true)}
+            backToLobby={returnToLobby}
+          />
+        )
       ) : (
         <Paper className="f-ranked-lobby">
           <img className="f-ranked-badge" src={rankIcon(rankForElo(status.elo).icon)} alt="" />
@@ -143,7 +261,6 @@ export default function Ranked({ back }: { back: () => void }) {
           <p>
             <strong>{status.elo} Elo</strong> · Độ khó {rankForElo(status.elo).level}
           </p>
-          {match?.result && <Result match={match} />}
           {status.searching && <p role="status">Đang tìm đối thủ có Elo gần bạn…</p>}
           <div className="f-ranked-lobby-actions">
             {status.searching ? (
@@ -160,7 +277,7 @@ export default function Ranked({ back }: { back: () => void }) {
                 disabled={busy}
                 onClick={() => void send('/ranked/queue', { method: 'POST' })}
               >
-                {match?.result ? 'Tìm trận mới' : 'Tìm trận'}
+                Tìm trận
               </GameButton>
             )}
             <GameButton
@@ -170,6 +287,20 @@ export default function Ranked({ back }: { back: () => void }) {
             >
               Bảng xếp hạng
             </GameButton>
+            {!status.searching && (
+              <GameButton
+                color="#e9dda9"
+                icon="history_rounded"
+                onClick={() => setHistoryOpen(true)}
+              >
+                Lịch sử đấu
+              </GameButton>
+            )}
+            {finished && (
+              <GameButton color="#e9dda9" onClick={() => setShowLastResult(true)}>
+                Kết quả trận gần nhất
+              </GameButton>
+            )}
           </div>
         </Paper>
       )}
@@ -179,81 +310,218 @@ export default function Ranked({ back }: { back: () => void }) {
   );
 }
 
-function Score({ player, total, label }: { player: RankedScore; total: number; label: string }) {
+function Score({ player, total, label }: { player: RankedScore; total?: number; label: string }) {
   return (
     <div className="f-ranked-score" aria-label={label}>
       <img src={rankIcon(rankForElo(player.elo).icon)} alt="" />
       <div>
         <strong>{player.name}</strong>
-        <span>
-          {player.answered}/{total} câu
-        </span>
+        <span>{total === undefined ? player.answered : player.answered + '/' + total} câu</span>
       </div>
       <b>{player.score}</b>
     </div>
   );
 }
 
-function Result({ match }: { match: RankedMatchView }) {
+function RankedResult({
+  match,
+  review,
+  backToLobby,
+}: {
+  match: RankedMatchView;
+  review: () => void;
+  backToLobby: () => void;
+}) {
   const result = match.result!;
   const label = { win: 'Chiến thắng', loss: 'Thua trận', draw: 'Hòa' }[result.outcome];
   return (
-    <section className="f-ranked-result" aria-label="Kết quả trận">
-      <h3>
-        {label} · {result.eloChange > 0 ? '+' : ''}
-        {result.eloChange} Elo
-      </h3>
-      <Score label="Bạn" player={match.you} total={match.total} />
-      <Score label="Đối thủ" player={match.opponent} total={match.total} />
+    <Paper>
+      <section className="f-ranked-result" aria-label="Kết quả trận">
+        <h3>
+          {label} · {result.eloChange > 0 ? '+' : ''}
+          {result.eloChange} Elo
+        </h3>
+        {result.reward && (
+          <p className="f-ranked-reward" role="status">
+            Thưởng thắng · +{result.reward.gold} vàng · +{result.reward.wood} gỗ · +
+            {result.reward.knowledge} tri thức
+          </p>
+        )}
+        <Score
+          label="Bạn"
+          player={match.you}
+          total={match.phase === undefined ? match.total : undefined}
+        />
+        <Score
+          label="Đối thủ"
+          player={match.opponent}
+          total={match.phase === undefined ? match.total : undefined}
+        />
+        <div className="f-ranked-lobby-actions">
+          <GameButton icon="assignment_rounded" onClick={review}>
+            Xem lại bài làm
+          </GameButton>
+          <GameButton color="#efcc98" onClick={backToLobby}>
+            Quay lại sảnh
+          </GameButton>
+        </div>
+      </section>
+    </Paper>
+  );
+}
+
+function MatchIntro({ match, now }: { match: RankedMatchView; now: number }) {
+  const seconds = Math.min(
+    rankedIntroMs / 1000,
+    Math.max(1, Math.ceil((match.startsAt - now) / 1000)),
+  );
+  return (
+    <section className="f-ranked-intro" aria-label="Đã tìm thấy trận">
+      <h2>Đã tìm thấy trận</h2>
+      <div className="f-ranked-intro-teams">
+        {[match.you, match.opponent].map((player, index) => {
+          const rank = rankForElo(player.elo);
+          return (
+            <div key={index} className="f-ranked-intro-player">
+              <span>{index === 0 ? 'Bạn' : 'Đối thủ'}</span>
+              <img src={rankIcon(rank.icon)} alt="" />
+              <strong>{player.name}</strong>
+              <small>
+                {rank.title} · {player.elo} Elo
+              </small>
+              {player.schoolLevel != null && <small>Trường cấp {player.schoolLevel}</small>}
+            </div>
+          );
+        })}
+        <img className="f-ranked-intro-vs" src={rankIcon('rank.png')} alt="" />
+      </div>
+      <p>
+        Đề {match.level} · Bắt đầu sau <b key={seconds}>{seconds}</b> giây
+      </p>
     </section>
   );
 }
+
+const sectionNames: Record<RankedSection, string> = {
+  speed: 'Kanji · Từ vựng · Ngữ pháp',
+  reading: 'Đọc hiểu',
+  listening: 'Nghe hiểu',
+};
+const nextSection: Record<RankedSection, string> = {
+  speed: 'Phần tiếp theo · Đọc hiểu',
+  reading: 'Phần tiếp theo · Nghe hiểu',
+  listening: 'Sắp hiện kết quả chung cuộc',
+};
 
 function MatchPanel({
   match,
   now,
   busy,
   submit,
+  feedback,
 }: {
   match: RankedMatchView;
   now: number;
   busy: boolean;
   submit: (answer: RankedAnswer | null) => void;
+  feedback?: RankedMatchView['lastAnswer'];
 }) {
   const clock = useRef<HTMLDivElement>(null);
+  const phase = match.phase;
+  const phased = phase !== undefined;
   useEffect(() => {
     clock.current?.closest('.f-room-scroll')?.scrollTo({ top: 0 });
-  }, [match.you.answered]);
+  }, [match.you.answered, phase?.startsAt]);
   const seconds = Math.max(0, Math.ceil((match.endsAt - now) / 1000));
   const countdown = Math.max(0, Math.ceil((match.startsAt - now) / 1000));
   const penalty = Math.max(0, Math.ceil(((match.blockedUntil ?? 0) - now) / 1000));
+  const phaseSeconds = phase ? Math.max(0, Math.ceil((phase.endsAt - now) / 1000)) : seconds;
+  const hearing = phase?.kind === 'listening' && now < phase.answerOpensAt;
+  const current = match.questionIndex ?? match.you.answered;
+  const phaseName =
+    !phase || phase.kind === 'break'
+      ? ''
+      : sectionNames[phase.kind] +
+        (phase.kind === 'listening' ? ' · Câu ' + phase.number + '/2' : '');
+  const total = !phased ? match.total : phase?.kind === 'speed' ? undefined : 2;
+  const number =
+    phase?.kind === 'listening'
+      ? phase.number
+      : phase?.kind === 'reading'
+        ? current - (match.total - 4) + 1
+        : current + 1;
+  const visibleQuestion =
+    !phased || (phase && phaseSeconds > 0 && !hearing) ? match.question : null;
+  if (phase?.kind === 'break') {
+    return (
+      <Paper className="f-ranked-section-summary">
+        <div ref={clock} role="region" aria-label="Điểm tạm thời">
+          <h2>Điểm tạm thời</h2>
+          <p className="f-ranked-note">{sectionNames[phase.section]}</p>
+          <div className="f-ranked-scores">
+            <SectionScore
+              label="Bạn"
+              name={match.you.name}
+              points={phase.youPoints}
+              total={match.you.score}
+            />
+            <SectionScore
+              label="Đối thủ"
+              name={match.opponent.name}
+              points={phase.opponentPoints}
+              total={match.opponent.score}
+            />
+          </div>
+          <p>{nextSection[phase.section]}</p>
+          <time aria-label="Thời gian chuyển phần">{phaseSeconds} giây</time>
+        </div>
+      </Paper>
+    );
+  }
   return (
     <>
       <Paper className="f-ranked-match">
         <div className="f-ranked-clock" ref={clock}>
-          <strong>{match.level}</strong>
-          <time aria-label="Thời gian còn lại" data-urgent={seconds <= 15}>
-            {Math.floor(Math.min(seconds, 120) / 60)}:
-            {String(Math.min(seconds, 120) % 60).padStart(2, '0')}
+          <strong>
+            {match.level}
+            {phaseName && ' · ' + phaseName}
+          </strong>
+          <time
+            aria-label={phase ? 'Thời gian phần thi' : 'Thời gian còn lại'}
+            data-urgent={phaseSeconds <= 10}
+          >
+            {Math.floor(phaseSeconds / 60)}:{String(phaseSeconds % 60).padStart(2, '0')}
           </time>
         </div>
         <div className="f-ranked-scores">
-          <Score label="Bạn" player={match.you} total={match.total} />
-          <Score label="Đối thủ" player={match.opponent} total={match.total} />
+          <Score label="Bạn" player={match.you} total={phased ? undefined : match.total} />
+          <Score label="Đối thủ" player={match.opponent} total={phased ? undefined : match.total} />
         </div>
       </Paper>
+      {feedback && (
+        <div
+          key={feedback.index}
+          role="status"
+          className={'f-ranked-answer-effect ' + (feedback.correct ? 'is-correct' : 'is-wrong')}
+        >
+          <Icon name={feedback.correct ? 'check_circle_rounded' : 'cancel_rounded'} />
+          <span>{feedback.correct ? 'Chính xác · +' + feedback.points : 'Chưa đúng'}</span>
+        </div>
+      )}
       <Paper>
-        {penalty > 0 && seconds > 0 ? (
+        {phase?.kind === 'listening' && <TimedAudio phase={phase} now={now} />}
+        {hearing ? null : penalty > 0 && seconds > 0 ? (
           <div className="f-ranked-penalty" role="status">
             <strong>Câu tiếp theo sau {penalty} giây</strong>
             <p>Thời gian phạt do bỏ qua câu hỏi.</p>
           </div>
-        ) : match.question && seconds > 0 ? (
+        ) : visibleQuestion && seconds > 0 ? (
           <AnswerForm
-            key={match.id + ':' + match.you.answered}
-            question={match.question}
-            number={match.you.answered + 1}
-            total={match.total}
+            key={match.id + ':' + current}
+            question={visibleQuestion}
+            number={number}
+            total={total}
+            timedListening={phase?.kind === 'listening'}
             disabled={busy}
             submit={submit}
           />
@@ -261,14 +529,90 @@ function MatchPanel({
           <p role="status">
             {countdown > 0
               ? 'Trận bắt đầu sau ' + countdown + ' giây…'
-              : match.you.answered === match.total && seconds > 0
-                ? 'Đã hoàn thành. Đang chờ đối thủ…'
-                : seconds === 0
-                  ? 'Hết giờ. Đang tính kết quả…'
-                  : 'Đang tải câu hỏi…'}
+              : seconds === 0
+                ? 'Hết giờ. Đang tính kết quả…'
+                : match.phaseComplete
+                  ? 'Đã hoàn thành phần này. Đang chờ hết giờ…'
+                  : !phased && match.you.answered === match.total
+                    ? 'Đã hoàn thành. Đang chờ đối thủ…'
+                    : 'Đang tải câu hỏi…'}
           </p>
         )}
       </Paper>
+    </>
+  );
+}
+
+function SectionScore({
+  label,
+  name,
+  points,
+  total,
+}: {
+  label: string;
+  name: string;
+  points: number;
+  total: number;
+}) {
+  return (
+    <div className="f-ranked-section-score" aria-label={label}>
+      <strong>{name}</strong>
+      <b>{points} điểm phần này</b>
+      <span>Tổng {total} điểm</span>
+    </div>
+  );
+}
+
+function TimedAudio({
+  phase,
+  now,
+}: {
+  phase: Extract<RankedPhase, { kind: 'listening' }>;
+  now: number;
+}) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const currentTime = useRef(now);
+  currentTime.current = now;
+  const [failed, setFailed] = useState(false);
+  const { startsAt, answerOpensAt, audioUrl } = phase;
+
+  function play() {
+    const player = audio.current;
+    if (!player || currentTime.current >= answerOpensAt) return;
+    player.currentTime = Math.max(0, (currentTime.current - startsAt) / 1000);
+    void player.play().then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
+  }
+
+  useEffect(() => {
+    const player = audio.current;
+    play();
+    const cutoff = setTimeout(
+      () => player?.pause(),
+      Math.max(0, answerOpensAt - currentTime.current),
+    );
+    return () => {
+      clearTimeout(cutoff);
+      player?.pause();
+    };
+  }, [audioUrl, startsAt, answerOpensAt]);
+
+  return (
+    <>
+      <audio ref={audio} src={audioUrl} preload="auto" onError={() => setFailed(true)} />
+      {now < answerOpensAt && (
+        <div className="f-ranked-listening">
+          <p role="status">Đáp án mở sau {Math.ceil((answerOpensAt - now) / 1000)} giây</p>
+          <h2 lang="ja">{phase.prompt}</h2>
+          {failed && (
+            <GameButton compact icon="volume_up" onClick={play}>
+              Phát âm thanh
+            </GameButton>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -285,12 +629,14 @@ function AnswerForm({
   question,
   number,
   total,
+  timedListening = false,
   disabled,
   submit,
 }: {
   question: RankedQuestion & { points: number };
   number: number;
-  total: number;
+  total?: number;
+  timedListening?: boolean;
   disabled: boolean;
   submit: (answer: RankedAnswer | null) => void;
 }) {
@@ -305,25 +651,28 @@ function AnswerForm({
       <div className="f-ranked-question-bar">
         <div>
           <p className="f-ranked-note">
-            Câu {number}/{total} · {questionLabels[question.kind]}
+            Câu {number}
+            {total ? '/' + total : ''} · {questionLabels[question.kind]}
           </p>
           <strong className="f-ranked-points">+{question.points} điểm</strong>
         </div>
-        <button
-          type="button"
-          className="f-ranked-skip"
-          disabled={disabled}
-          onClick={() => submit(null)}
-        >
-          Bỏ qua <span>−3 giây</span>
-        </button>
+        {!timedListening && (
+          <button
+            type="button"
+            className="f-ranked-skip"
+            disabled={disabled}
+            onClick={() => submit(null)}
+          >
+            Bỏ qua <span>−3 giây</span>
+          </button>
+        )}
       </div>
       {question.kind === 'reading' && (
         <p className="f-ranked-passage" lang="ja">
           {question.passage}
         </p>
       )}
-      {question.kind === 'listening' && (
+      {question.kind === 'listening' && !timedListening && (
         <>
           <audio
             ref={audio}

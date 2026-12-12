@@ -10,13 +10,29 @@ it.each<JlptLevel>(['N5', 'N4', 'N3', 'N2', 'N1'])(
     const rapid = deck.filter(({ question }) => question.kind === 'meaning');
     expect(rapid).toHaveLength(48);
     expect(new Set(rapid.map(({ question }) => question.prompt)).size).toBe(rapid.length);
-    expect(deck[5].question.kind).toBe('reading');
-    expect(deck[11].question.kind).toBe('listening');
+    expect(deck.slice(0, 3).map(({ question }) => question.kind)).toEqual([
+      'meaning',
+      'reading-kana',
+      'meaning',
+    ]);
+    expect(
+      deck
+        .slice(0, 56)
+        .every(({ question }) => question.kind !== 'reading' && question.kind !== 'listening'),
+    ).toBe(true);
+    expect(deck.slice(56).map(({ question }) => question.kind)).toEqual([
+      'reading',
+      'reading',
+      'listening',
+      'listening',
+    ]);
     for (const { question, points, answer } of deck) {
       if ('options' in question) {
         expect(new Set(question.options).size).toBe(4);
         expect(question.options[answer as number]).toBeDefined();
-        expect(points).toBe(question.kind === 'meaning' ? 1 : 2);
+        expect(points).toBe(
+          question.kind === 'reading' ? 50 : question.kind === 'listening' ? 20 : 10,
+        );
       }
     }
   },

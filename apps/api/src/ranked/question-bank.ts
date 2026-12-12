@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { JlptLevel, RankedAnswer, RankedQuestion } from '@learnjp/shared';
 import { rapidTranslations } from './rapid-questions';
+import { extraListening, extraReading } from './comprehension-bank';
 
 export interface GradedRankedQuestion {
   question: RankedQuestion;
@@ -196,7 +197,7 @@ const bank: Record<JlptLevel, Set> = {
     ],
     reading: [
       [
-        '市の施設では、利用者が多い時間帯を避けて予約すると、料金が安くなる。以前は窓口でしか割引が受けられなかったが、今月からネットでの予約にも適用される。ただし、すでに支払った予約の料金は変わらない。',
+        '市の施設は、空いている時間帯を予約すると安くなる。これまでは窓口でしか割引を受けられなかったが、今月からネット予約も対象になる。支払い済みの料金は変わらない。',
         '今月から何が変わりましたか。',
         'ネット予約でも条件を満たせば割引されます。',
         '窓口での割引がなくなります。',
@@ -204,7 +205,7 @@ const bank: Record<JlptLevel, Set> = {
         '混雑する時間帯も同じ料金になります。',
       ],
       [
-        '会社では、昼休みに机から離れて過ごすよう呼びかけている。短い散歩や雑談が気分転換になるためだ。ただし、外出を義務にするのではなく、仕事に関係のない時間を取ることが目的で、休憩室を使ってもよい。',
+        '会社は、昼休みに机を離れるよう呼びかけている。散歩や雑談で仕事から気持ちを切り替えるのが目的だ。外に出る必要はなく、休憩室でもよい。',
         '会社が最も重視していることは何ですか。',
         '昼休みに仕事から気持ちを切り替えること。',
         '全員が昼休みに外出すること。',
@@ -272,7 +273,7 @@ const bank: Record<JlptLevel, Set> = {
     ],
     reading: [
       [
-        '学校では、使わなくなった端末を寄付する仕組みを検討している。機器を有効に使える一方、内部に個人情報が残るおそれもある。そこで、寄付の前に専門業者がデータを消去し、消去を証明する書類を残す方針を採った。',
+        '学校は使わなくなった端末を寄付する。再利用はできるが、個人情報が残るおそれがある。寄付前に専門業者がデータを消去し、証明書を残すことにした。',
         'この方針の主な目的は何か。',
         '機器を再利用しつつ個人情報を守る。',
         '寄付をやめて端末を新しくする。',
@@ -280,7 +281,7 @@ const bank: Record<JlptLevel, Set> = {
         '学校に機器を返してもらう。',
       ],
       [
-        '意見募集では、回答の数だけを見て政策を決めると、回答する機会を持ちにくい人の事情が無視される場合がある。回答の多さは重要な手がかりだが、回答に表れなかった視点も別の方法で集めなければならない。',
+        '政策を回答数だけで決めると、回答する機会を持ちにくい人の事情を見落としかねない。回答数は有用だが、そこに表れない意見も別の方法で集めるべきだ。',
         '筆者が勧めていることは何か。',
         '回答数を参考にしつつ、届きにくい声も探す。',
         '回答数が多い案を自動で採用する。',
@@ -355,7 +356,7 @@ const bank: Record<JlptLevel, Set> = {
     ],
     reading: [
       [
-        '評価の指標を明確にすれば、判断は透明になる。しかし、その指標が目標そのものと受け取られると、数字を作る工夫ばかりが洗練され、数字が示すはずだった価値が失われる。指標の精度を高めるだけでなく、それが何を代表しているのかを問い直す必要がある。',
+        '指標を明確にすれば評価は透明になる。だが指標自体が目標になると、数字を良くする工夫だけが進み、本来の価値が損なわれる。問うべきは、指標の精度に加え、それが何を代表するかである。',
         '筆者の主張に最も近いものはどれか。',
         '数値を改善する行為と本来の価値の向上を区別すべきだ。',
         '透明性のために指標を絶えず増やすべきだ。',
@@ -363,7 +364,7 @@ const bank: Record<JlptLevel, Set> = {
         '指標が厳密なら本来の価値は必ず守られる。',
       ],
       [
-        '制度を一律に運用することは公平に見えるが、利用の前提条件が人によって異なるなら、同じ扱いが同じ機会を意味するとは限らない。例外を設けること自体が不公平なのではなく、その例外が何の障壁を取り除くためなのかを説明できるかが問われる。',
+        '条件が人によって違えば、一律の扱いが等しい機会を生むとは限らない。例外の存在だけでは公平性を判断できない。その例外がどんな障壁を取り除くのかを説明できることが重要だ。',
         '筆者が例外について重視するのは何か。',
         '例外で取り除く障壁を説明できること。',
         '例外を全員に同じ回数だけ認めること。',
@@ -412,7 +413,7 @@ function choice(
   return {
     question: { ...context, prompt, options },
     answer: options.indexOf(correct),
-    points: context.kind === 'meaning' ? 1 : 2,
+    points: context.kind === 'reading' ? 50 : context.kind === 'listening' ? 20 : 10,
   };
 }
 
@@ -427,11 +428,44 @@ function arrange(tokens: string[]): GradedRankedQuestion {
       tokens: order.map((index) => tokens[index]),
     },
     answer: tokens.map((_, index) => order.indexOf(index)),
+    points: 10,
   };
 }
 
-export function rankedQuestions(level: JlptLevel): GradedRankedQuestion[] {
+const eloBands: Record<JlptLevel, [number, number]> = {
+  N5: [1000, 1200],
+  N4: [1200, 1350],
+  N3: [1350, 1500],
+  N2: [1500, 1700],
+  N1: [1700, 1900],
+};
+
+function weightedPair<T>(original: T[], extra: T[], progress: number): T[] {
+  const items = [
+    ...extra.slice(0, 2),
+    original[0],
+    ...extra.slice(2, 4),
+    original[1],
+    ...extra.slice(4),
+  ];
+  const pool = items.map((item, index) => ({
+    item,
+    weight: Math.max(1, 16 - Math.round(Math.abs(index / (items.length - 1) - progress) * 17)),
+  }));
+  return Array.from({ length: 2 }, () => {
+    let draw = randomInt(pool.reduce((sum, { weight }) => sum + weight, 0));
+    const index = pool.findIndex(({ weight }) => (draw -= weight) < 0);
+    return pool.splice(index, 1)[0].item;
+  });
+}
+
+export function rankedQuestions(
+  level: JlptLevel,
+  elo = eloBands[level][0],
+): GradedRankedQuestion[] {
   const set = bank[level];
+  const [low, high] = eloBands[level];
+  const progress = Math.min(1, Math.max(0, (elo - low) / (high - low)));
   const rapid = rapidTranslations[level].flatMap((group) =>
     group.map(([prompt, correct], index) => {
       const [first, second, third] = shuffle(
@@ -440,36 +474,35 @@ export function rankedQuestions(level: JlptLevel): GradedRankedQuestion[] {
       return choice([prompt, correct, first, second, third], { kind: 'meaning' });
     }),
   );
-  const questions = shuffle([
-    ...rapid,
-    ...[...set.meaning, ...set.grammar].map((item) => choice(item, { kind: 'meaning' })),
-  ]);
+  const vocabulary = shuffle(set.meaning).map((item) => choice(item, { kind: 'meaning' }));
+  const grammar = shuffle(set.grammar).map((item) => choice(item, { kind: 'meaning' }));
+  const speed = shuffle([...rapid, ...vocabulary.slice(1), ...grammar.slice(1)]);
   const kana = shuffle(set.kana).map(([prompt, answer]): GradedRankedQuestion => ({
     question: { kind: 'reading-kana', prompt },
     answer,
+    points: 10,
   }));
-  const reading = shuffle(set.reading).map(([passage, ...item]) =>
-    choice(item, { kind: 'reading', passage }),
+  const reading = weightedPair(set.reading, extraReading[level], progress).map(
+    ([passage, ...item]) => choice(item, { kind: 'reading', passage }),
   );
-  const listening = shuffle(set.listening).map(([clip, ...item]) =>
-    choice(item, { kind: 'listening', audioUrl: '/assets/audio/ranked/' + clip + '.wav' }),
+  const listening = weightedPair(set.listening, extraListening[level], progress).map(
+    ([clip, ...item]) =>
+      choice(item, { kind: 'listening', audioUrl: '/assets/audio/ranked/' + clip + '-short.wav' }),
   );
   const sentences = shuffle(set.arrange).map(arrange);
-  // Place reading and listening early enough to appear in a two-minute round.
+  // Start the sprint with vocabulary, kanji and grammar before the larger mixed pool.
   const inserts: [number, GradedRankedQuestion][] = [
-    [3, kana[0]],
-    [5, reading[0]],
-    [7, kana[1]],
-    [9, sentences[0]],
-    [11, listening[0]],
+    [0, vocabulary[0]],
+    [1, kana[0]],
+    [2, grammar[0]],
+    [5, kana[1]],
+    [8, sentences[0]],
     [15, kana[2]],
-    [18, reading[1]],
     [22, kana[3]],
     [25, sentences[1]],
-    [28, listening[1]],
     [38, kana[4]],
     [50, kana[5]],
   ];
-  for (const [position, question] of inserts) questions.splice(position, 0, question);
-  return questions;
+  for (const [position, question] of inserts) speed.splice(position, 0, question);
+  return [...speed, ...reading, ...listening];
 }

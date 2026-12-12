@@ -1,9 +1,18 @@
 export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 
 export const startingElo = 1000;
-export const rankedDurationMs = 120_000;
+export const rankedSpeedMs = 30_000;
+export const rankedReadingMs = 45_000;
+export const rankedListeningMs = 20_000;
+export const rankedAudioMs = 15_000;
+export const rankedSectionBreakMs = 5_000;
+export const rankedDurationMs =
+  rankedSpeedMs + rankedReadingMs + 2 * rankedListeningMs + 3 * rankedSectionBreakMs;
 export const rankedSkipDelayMs = 3000;
 export const rankedLeaderboardPageSize = 25;
+export const rankedIntroMs = 5000;
+export const rankedWinReward = { gold: 30, wood: 15, knowledge: 5 };
+export const rankedDailyRewardWins = 3;
 export const ranks = [
   { title: 'Sắt', icon: 'iron_rank.png', minimum: 0, level: 'N5' },
   { title: 'Đồng', icon: 'bronze_rank.png', minimum: 1100, level: 'N5' },
@@ -34,6 +43,27 @@ export interface RankedScore {
   score: number;
   answered: number;
   elapsedMs: number | null;
+  schoolLevel?: number;
+}
+
+export type RankedSectionScores = Record<RankedSection, number>;
+export interface RankedResult {
+  outcome: 'win' | 'loss' | 'draw';
+  eloChange: number;
+  reward?: typeof rankedWinReward;
+}
+
+export interface RankedHistoryEntry {
+  id: string;
+  endedAt: number;
+  level: JlptLevel;
+  opponent: string;
+  score: number;
+  opponentScore: number;
+  sections: RankedSectionScores | null;
+  opponentSections: RankedSectionScores | null;
+  eloBefore: number;
+  result: RankedResult;
 }
 
 export interface RankedMatchView {
@@ -46,8 +76,31 @@ export interface RankedMatchView {
   opponent: RankedScore;
   question: (RankedQuestion & { points: number }) | null;
   blockedUntil: number | null;
-  result: { outcome: 'win' | 'loss' | 'draw'; eloChange: number } | null;
+  phase?: RankedPhase | null;
+  phaseComplete?: boolean;
+  questionIndex?: number;
+  questionToken?: string;
+  lastAnswer?: { index: number; correct: boolean; points: number };
+  result: RankedResult | null;
 }
+
+export interface RankedReviewItem {
+  index: number;
+  number: number;
+  question: RankedQuestion;
+  submitted: RankedAnswer | null;
+  expected: RankedAnswer;
+  correct: boolean | null;
+  points: number;
+}
+
+export type RankedSection = 'speed' | 'reading' | 'listening';
+
+export type RankedPhase = { startsAt: number; endsAt: number } & (
+  | { kind: 'speed' | 'reading' }
+  | { kind: 'listening'; number: 1 | 2; answerOpensAt: number; audioUrl: string; prompt: string }
+  | { kind: 'break'; section: RankedSection; youPoints: number; opponentPoints: number }
+);
 
 export interface RankedStatus {
   elo: number;

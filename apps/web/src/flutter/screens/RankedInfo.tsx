@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { rankForElo, ranks, type RankedLeaderboard } from '@learnjp/shared';
+import {
+  rankedDailyRewardWins,
+  rankedWinReward,
+  rankForElo,
+  ranks,
+  type RankedLeaderboard,
+} from '@learnjp/shared';
 import { api } from '../../api';
 import { Dialog, GameButton } from '../ui';
 
@@ -12,27 +18,37 @@ export function RankedRules({ close }: { close: () => void }) {
     <Dialog title="Luật đấu xếp hạng" onClose={close}>
       <dl className="f-ranked-rules">
         <dt>Ghép trận và độ khó</dt>
-        <dd>Elo càng gần nhau càng dễ gặp. Đề lấy theo bậc thấp hơn trong cặp, từ N5 đến N1.</dd>
+        <dd>
+          Elo càng gần nhau càng dễ gặp. Đề lấy theo bậc thấp hơn trong cặp, từ N5 đến N1. Trong
+          cùng một cấp, Elo cao hơn dễ gặp bài đọc và nghe khó hơn.
+        </dd>
         <dt>Thời gian và dạng câu</dt>
         <dd>
-          Hai người làm cùng đề 60 câu trong 2 phút. Có 48 câu trắc nghiệm, xen kẽ cách đọc Kanji,
-          xếp câu, đọc hiểu và nghe hiểu. Đoạn nghe dài khoảng 24–32 giây.
+          Hai người làm cùng đề theo thứ tự: 30 giây đấu tốc độ, 45 giây đọc hai câu và 40 giây nghe
+          hai câu. Mỗi câu nghe có 15 giây nghe và 5 giây chọn đáp án. Sau mỗi phần, hai người xem
+          điểm tạm thời trong 5 giây.
         </dd>
         <dt>Tính điểm và bỏ qua</dt>
         <dd>
-          Câu nhanh đúng được 1 điểm. Đọc và nghe đúng được 2 điểm. Sai hoặc bỏ qua được 0 điểm. Bỏ
-          qua khóa câu tiếp theo trong 3 giây, đồng hồ trận vẫn chạy.
+          Câu từ vựng, Kanji và ngữ pháp đúng được 10 điểm. Câu đọc đúng được 50 điểm, câu nghe đúng
+          được 20 điểm. Bỏ qua ở phần tốc độ hoặc đọc hiểu sẽ khóa trả lời trong 3 giây. Đồng hồ vẫn
+          chạy.
         </dd>
         <dt>Thắng, thua và hòa</dt>
         <dd>
-          Cao điểm hơn thắng. Khi bằng điểm, ưu tiên người hoàn thành đề sớm hơn. Nếu cả hai chưa
-          hoàn thành, người đạt tổng điểm cuối sớm hơn thắng. Cùng 0 điểm khi cả hai chưa hoàn thành
-          hoặc cùng thời gian dùng để phân thắng bại thì hòa.
+          Cao điểm hơn thắng. Khi bằng điểm, người đạt tổng điểm cuối sớm hơn thắng. Cùng 0 điểm
+          hoặc đạt tổng điểm cuối cùng lúc thì hòa.
         </dd>
         <dt>Elo và bậc xếp hạng</dt>
         <dd>
           Bắt đầu ở 1.000 Elo. Khi hai người cùng có 1.000 Elo, người thắng nhận 16 điểm và người
           thua mất 16 điểm. Thắng đối thủ Elo cao hơn được cộng nhiều hơn.
+        </dd>
+        <dt>Thưởng thắng</dt>
+        <dd>
+          Nhận {rankedWinReward.gold} vàng, {rankedWinReward.wood} gỗ và {rankedWinReward.knowledge}{' '}
+          tri thức khi thắng và cả hai đã nộp ít nhất một đáp án. Mỗi người nhận tối đa{' '}
+          {rankedDailyRewardWins} lượt thưởng mỗi ngày.
         </dd>
       </dl>
       <ul className="f-ranked-tiers" aria-label="Các bậc xếp hạng">

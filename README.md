@@ -59,12 +59,15 @@ npm.cmd run dev
 ## Đấu xếp hạng
 
 - Bấm nút **Đấu xếp hạng** ở góc dưới bên phải, cạnh thanh điều hướng, rồi chọn **Tìm trận**. Hệ thống ghép hai người có Elo gần nhau và mở rộng khoảng tìm kiếm khi chờ lâu. Có thể quay lại màn hình xếp hạng để tiếp tục trận đang diễn ra.
+- Khi trận kết thúc, chọn **Xem lại bài làm** để xem toàn bộ đề và đáp án đúng. Những câu đã nộp còn hiển thị đáp án của bạn và điểm từng câu. **Quay lại sảnh** đưa bạn về màn hình tìm trận. Từ sảnh, bạn có thể mở lại **Kết quả trận gần nhất**.
+- **Lịch sử đấu** hiển thị 10 trận gần nhất với đối thủ, Elo trước và sau trận, điểm tổng, điểm từng phần khi có dữ liệu và nút **Xem lại đề**.
 - Trong phòng đấu, bấm **Bảng xếp hạng** để xem tất cả người chơi theo Elo và vị trí của mình. Mỗi trang có tối đa 25 người. Tài khoản chưa đấu xuất hiện với 1.000 Elo và nhãn **Chưa đấu**. Cùng Elo thì cùng thứ hạng. Nếu trường đã đóng quyền ghé thăm, người khác thấy tên hiển thị **Trường ẩn danh**. Nút **ⓘ** mở luật chơi và các mốc lên bậc.
-- Hai người làm cùng một chuỗi tối đa 60 câu trong 120 giây. Câu tiếp theo xuất hiện sau mỗi lượt trả lời. Có 48 câu trắc nghiệm nhanh về từ vựng và ngữ pháp, xen kẽ câu đọc Kanji, xếp câu, đọc hiểu và nghe hiểu.
-- Câu nhanh đúng được 1 điểm. Câu đọc hoặc nghe đúng được 2 điểm. Bỏ qua một câu được 0 điểm và khóa câu tiếp theo trong 3 giây, trong khi đồng hồ trận vẫn chạy.
-- Điểm cao hơn thắng. Khi bằng điểm, ưu tiên người hoàn thành cả đề sớm hơn. Nếu cả hai chưa hoàn thành, người chạm tổng điểm cuối sớm hơn thắng. Hệ thống xử hòa khi cả hai chưa hoàn thành và cùng 0 điểm, hoặc khi chỉ số dùng để phân thắng bại cũng bằng nhau.
-- Người chơi bắt đầu ở 1.000 Elo. Hệ thống dùng Elo với hệ số K = 32 và bảy bậc từ Sắt đến Thách Đấu. Độ khó đề lấy theo bậc thấp hơn trong cặp. Mỗi mức N5–N1 có hai đoạn đọc ngắn và hai đoạn nghe tiếng Nhật dài khoảng 24–32 giây.
-- Đoạn nghe WAV được phục vụ cùng tài nguyên web. Nội dung gốc nằm trong `scripts/ranked-listening.json`. Có thể tạo lại tệp bằng `scripts/generate-ranked-audio.ps1` trên Windows có cài giọng tiếng Nhật.
+- Trận gồm 30 giây thi Kanji, từ vựng và ngữ pháp, 45 giây đọc hai câu ngắn, rồi hai câu nghe 20 giây mỗi câu. Sau mỗi phần, người chơi xem điểm phần vừa thi và tổng điểm trong 5 giây. Máy chủ chuyển phần theo đồng hồ chung của hai người. Câu nghe phát trong 15 giây đầu và chỉ mở lựa chọn trong 5 giây cuối.
+- Sau khi ghép, màn hình hiện đối thủ, huy hiệu, Elo, cấp trường và đếm ngược 5 giây. Câu tốc độ, đọc và nghe đúng lần lượt được 10, 50 và 20 điểm ở các trận mới. Bỏ qua ở phần tốc độ hoặc đọc hiểu được 0 điểm và khóa trả lời trong 3 giây, trong khi đồng hồ trận vẫn chạy.
+- Điểm cao hơn thắng. Khi bằng điểm, người đạt tổng điểm cuối sớm hơn thắng. Cùng 0 điểm hoặc đạt tổng điểm cuối cùng lúc thì hòa.
+- Người chơi bắt đầu ở 1.000 Elo. Hệ thống dùng Elo với hệ số K = 32 và bảy bậc từ Sắt đến Thách Đấu. Đề lấy theo Elo thấp hơn trong cặp. Mỗi cấp N5–N1 có 8 câu đọc và 8 câu nghe. Máy chủ chọn hai câu mỗi phần theo trọng số, thiên về câu khó hơn khi Elo tăng trong cùng cấp.
+- Trận thắng thưởng 30 vàng, 15 gỗ và 5 tri thức nếu cả hai người đã nộp ít nhất một câu trả lời. Mỗi người nhận tối đa ba lượt thưởng mỗi ngày theo giờ Việt Nam.
+- Đoạn nghe WAV được phục vụ cùng tài nguyên web. Nội dung nằm trong `scripts/ranked-listening-short.json` và `scripts/ranked-listening-extra.json`. Có thể tạo lại tệp với `scripts/generate-ranked-audio.ps1 -ScriptFile ranked-listening-short.json` và `scripts/generate-ranked-audio.ps1 -ScriptFile ranked-listening-extra.json -Rate -1` trên Windows có cài giọng tiếng Nhật.
 
 ## Quản trị
 

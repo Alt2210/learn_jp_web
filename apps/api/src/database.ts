@@ -117,18 +117,27 @@ export class Database {
         heartbeatAt: Number,
         activeMatch: String,
         lastMatch: String,
+        rewardDay: String,
+        rewardWins: Number,
       },
       [[{ activeMatch: 1, heartbeatAt: 1, queuedAt: 1 }, {}]],
     );
-    this.rankedMatches = model('RankedMatch', {
-      _id: String,
-      level: String,
-      startsAt: Number,
-      endsAt: Number,
-      questions: [mixed],
-      players: [mixed],
-      result: mixed,
-    });
+    this.rankedMatches = model(
+      'RankedMatch',
+      {
+        _id: String,
+        level: String,
+        phased: Boolean,
+        sectionBreakMs: Number,
+        questionKey: String,
+        startsAt: Number,
+        endsAt: Number,
+        questions: [mixed],
+        players: [mixed],
+        result: mixed,
+      },
+      [[{ 'players.userId': 1, endsAt: -1 }, {}]],
+    );
   }
   async init() {
     await Promise.all(

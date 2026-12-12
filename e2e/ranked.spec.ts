@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-test('two players race through rapid questions with individual skip penalties', async ({
+test('two players race through timed speed, reading and listening stages', async ({
   browser,
   page,
 }) => {
+  test.setTimeout(180_000);
   const opponentContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const opponent = await opponentContext.newPage();
   const stamp = Date.now();
@@ -48,6 +49,10 @@ test('two players race through rapid questions with individual skip penalties', 
     await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Tìm trận', exact: true }).click();
     await opponent.getByRole('button', { name: 'Tìm trận', exact: true }).click();
+    const intro = page.getByRole('region', { name: 'Đã tìm thấy trận' });
+    await expect(intro).toContainText('Bắt đầu sau');
+    await expect(intro).toContainText('1000 Elo');
+    await expect(intro).toContainText(rightName);
     await expect(page.getByText(rightName)).toBeVisible();
     await expect(opponent.getByText(leftName)).toBeVisible();
     const firstQuestion = page.locator('.f-ranked-question h2');
@@ -55,50 +60,86 @@ test('two players race through rapid questions with individual skip penalties', 
     await expect(opponent.locator('.f-ranked-question h2')).toHaveText(
       await firstQuestion.innerText(),
     );
-    await expect(page.getByText('Câu 1/60 · Chọn nghĩa đúng')).toBeVisible();
-    await expect(page.getByText('+1 điểm')).toBeVisible();
+    await expect(page.getByText('Câu 1 · Chọn nghĩa đúng')).toBeVisible();
+    await expect(page.getByText('+10 điểm')).toBeVisible();
     await page.getByRole('button', { name: /Bỏ qua/ }).click();
     await expect(page.getByText(/Câu tiếp theo sau [1-3] giây/)).toBeVisible();
     await expect(page.locator('.f-ranked-options button')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Bỏ qua/ })).toHaveCount(0);
     await opponent.locator('.f-ranked-options button').first().click();
-    await expect(opponent.getByText('Câu 2/60 · Chọn nghĩa đúng')).toBeVisible();
+    await expect(opponent.getByText('Câu 2 · Gõ cách đọc bằng kana')).toBeVisible();
+    await page.getByRole('textbox', { name: 'Cách đọc bằng kana' }).fill('かな');
+    await page.getByRole('button', { name: 'Gửi đáp án' }).click();
+    await expect(page.getByText('Chưa đúng', { exact: true })).toBeVisible();
+    await expect(page.getByText('Câu 3 · Chọn nghĩa đúng')).toBeVisible();
 
-    for (let number = 2; number <= 12; number++) {
-      await expect(page.getByText(new RegExp('Câu ' + number + '/60'))).toBeVisible();
-      if (number === 4 || number === 8) {
-        const input = page.getByRole('textbox', { name: 'Cách đọc bằng kana' });
-        await input.fill('かな');
-        await page.getByRole('button', { name: 'Gửi đáp án' }).click();
-        continue;
-      }
-      if (number === 10) {
-        for (let i = 0; i < 4; i++) {
-          await page
-            .locator('.f-ranked-tokens[aria-label="Các cụm từ"] button:not([disabled])')
-            .first()
-            .click();
-        }
-        await page.getByRole('button', { name: 'Gửi đáp án' }).click();
-        continue;
-      }
-      if (number === 6) {
-        await expect(page.getByText('Câu 6/60 · Đọc hiểu')).toBeVisible();
-        await expect(page.getByText('+2 điểm')).toBeVisible();
-      }
-      if (number === 12) {
-        await expect(page.getByText('Câu 12/60 · Nghe hiểu')).toBeVisible();
-        await expect(page.getByText('+2 điểm')).toBeVisible();
-        await page.getByRole('button', { name: 'Phát đoạn nghe' }).click();
+    const summary = page.getByRole('region', { name: 'Điểm tạm thời' });
+    await expect(summary).toContainText('Phần tiếp theo · Đọc hiểu', { timeout: 35_000 });
+    await expect(summary.getByText(/điểm phần này/)).toHaveCount(2);
+    await expect(opponent.getByRole('region', { name: 'Điểm tạm thời' })).toBeVisible();
+    await expect(page.locator('.f-ranked-options button')).toHaveCount(0);
+    await expect(page.getByText('Câu 1/2 · Đọc hiểu')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText('+50 điểm')).toBeVisible();
+    await page.locator('.f-ranked-options button').first().click();
+    await expect(page.getByText('Câu 2/2 · Đọc hiểu')).toBeVisible();
+    await page.locator('.f-ranked-options button').first().click();
+    await expect(page.getByText('Đã hoàn thành phần này. Đang chờ hết giờ…')).toBeVisible();
+    await expect(summary).toContainText('Phần tiếp theo · Nghe hiểu', { timeout: 50_000 });
+
+    for (const number of [1, 2]) {
+      await expect(page.locator('.f-ranked-clock')).toContainText(
+        'Nghe hiểu · Câu ' + number + '/2',
+        { timeout: 50_000 },
+      );
+      await expect(page.getByText(/Đáp án mở sau/)).toBeVisible();
+      await expect(page.locator('.f-ranked-options button')).toHaveCount(0);
+      if (number === 1) {
         await expect
-          .poll(() =>
-            page.locator('audio').evaluate((element: HTMLAudioElement) => element.currentTime),
-          )
-          .toBeGreaterThan(0);
+          .poll(async () => {
+            const play = page.getByRole('button', { name: 'Phát âm thanh' });
+            if (await play.isVisible()) await play.click();
+            return page
+              .locator('audio')
+              .evaluate((element: HTMLAudioElement) => element.currentTime > 0 && !element.paused);
+          })
+          .toBe(true);
       }
+      await expect(page.getByText('Câu ' + number + '/2 · Nghe hiểu')).toBeVisible({
+        timeout: 17_000,
+      });
+      await expect(page.getByText('+20 điểm')).toBeVisible();
       await page.locator('.f-ranked-options button').first().click();
     }
-    await expect(page.getByText('Câu 13/60 · Chọn nghĩa đúng')).toBeVisible();
+    await expect(summary).toContainText('Sắp hiện kết quả chung cuộc', { timeout: 8_000 });
+    await expect(page.getByRole('region', { name: 'Kết quả trận' })).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page.getByRole('button', { name: 'Quay lại sảnh', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Xem lại bài làm' }).click();
+    await expect(page.getByRole('heading', { name: 'Xem lại bài làm' })).toBeVisible();
+    const reviewed = page.getByRole('article');
+    await expect(reviewed).toHaveCount(60);
+    const kana = reviewed.filter({ hasText: 'Câu 2 · Cách đọc Kanji' });
+    await expect(kana).toContainText('Sai');
+    await expect(kana).toContainText('Đáp án đúng');
+    await expect(reviewed.first()).toContainText('Chưa có đáp án của bạn');
+    await expect(reviewed.first()).toContainText('Đáp án đúng');
+    await expect(reviewed.getByText('Chưa có đáp án của bạn', { exact: true })).toHaveCount(55);
+    await expect(reviewed.filter({ hasText: 'Nghe hiểu' })).toHaveCount(2);
+    await page.getByRole('button', { name: 'Quay lại sảnh', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Kết quả trận' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Lịch sử đấu' }).click();
+    await expect(page.getByRole('heading', { name: 'Lịch sử đấu' })).toBeVisible();
+    await expect(page.getByText(rightName, { exact: false })).toBeVisible();
+    await expect(page.getByText('Kanji, từ vựng, ngữ pháp', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Xem lại đề' }).click();
+    await expect(page.getByRole('article')).toHaveCount(60);
+    await page.reload();
+    await page.getByRole('button', { name: 'Đấu xếp hạng', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Kết quả trận gần nhất' }).click();
+    await expect(page.getByRole('region', { name: 'Kết quả trận' })).toBeVisible();
   } finally {
     await opponentContext.close();
   }

@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../apps/api/src/app';
 import { Database } from '../apps/api/src/database';
 import type { INestApplication } from '@nestjs/common';
+import { dayKey, rankedDailyRewardWins } from '@learnjp/shared';
 let app: INestApplication,
   db: Database,
   agent: ReturnType<typeof request.agent>,
@@ -124,6 +125,8 @@ describe('NestJS với MongoDB replica set thực', () => {
     const otherSession = await other.get('/api/auth/me');
     const otherCsrf = otherSession.body.csrf;
     const otherId = otherSession.body.user.id;
+    const ownSchool = await db.school(userId);
+    const rivalSchool = await db.school(otherId);
     expect((await request(app.getHttpServer()).get(ranked)).status).toBe(401);
     const boardPath = ranked + '/leaderboard';
     expect((await request(app.getHttpServer()).get(boardPath)).status).toBe(401);
@@ -149,29 +152,59 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(paired.status, paired.text).toBe(201);
     const match = paired.body.match;
     expect(match.level).toBe('N5');
-    expect(match.endsAt - match.startsAt).toBe(120_000);
+    expect(match.endsAt - match.startsAt).toBe(130_000);
     expect(match.question).toBeNull();
+    expect(match.startsAt - paired.body.serverTime).toBeGreaterThan(4000);
+    expect(match.you.schoolLevel).toBe(1);
     expect(match.total).toBe(60);
     const endpoint = ranked + '/matches/' + match.id + '/answers';
-    const submit = (client: typeof agent, token: string, index: number, answer: unknown) =>
-      client.post(endpoint).set('x-csrf-token', token).send({ index, answer });
+    const reviewPath = ranked + '/matches/' + match.id + '/review';
+    const submit = (
+      client: typeof agent,
+      token: string,
+      index: number,
+      answer: unknown,
+      questionToken?: string,
+    ) => client.post(endpoint).set('x-csrf-token', token).send({ index, answer, questionToken });
+    async function answerDisplayed(
+      client: typeof agent,
+      token: string,
+      index: number,
+      answer: unknown,
+    ) {
+      const { body } = await client.get(ranked);
+      expect(body.match.questionIndex).toBe(index);
+      expect(body.match.questionToken).toMatch(/^[0-9a-f]{64}$/);
+      return submit(client, token, index, answer, body.match.questionToken);
+    }
     expect((await submit(agent, csrf, 0, 'かな')).status).toBe(409);
     const round = await db.rankedMatches.findById(match.id).lean();
-    const startsAt = Date.now() - 100;
-    await db.rankedMatches.updateOne(
-      { _id: match.id },
-      { $set: { startsAt, endsAt: startsAt + 120_000 } },
-    );
+    async function setElapsed(elapsed: number) {
+      const startsAt = Date.now() - elapsed;
+      await db.rankedMatches.updateOne(
+        { _id: match.id },
+        { $set: { startsAt, endsAt: startsAt + 130_000 } },
+      );
+    }
+    await setElapsed(100);
     const [left, right] = await Promise.all([agent.get(ranked), other.get(ranked)]);
     expect(left.body.match.id).toBe(right.body.match.id);
-    expect(left.body.match.question).toEqual({ ...round.questions[0].question, points: 1 });
+    expect(left.body.match.question).toEqual({ ...round.questions[0].question, points: 10 });
     expect(right.body.match.question).toEqual(left.body.match.question);
     expect(left.body.match).not.toHaveProperty('questions');
     expect(left.body.match.question).not.toHaveProperty('answer');
+    expect(left.body.match.questionToken).not.toBe(right.body.match.questionToken);
+    expect(left.body.match.you).not.toHaveProperty('responses');
+    expect((await agent.get(reviewPath)).status).toBe(409);
+    expect((await submit(agent, csrf, 0, round.questions[0].answer)).status).toBe(409);
+    expect(
+      (await submit(agent, csrf, 0, round.questions[0].answer, right.body.match.questionToken))
+        .status,
+    ).toBe(409);
     expect((await submit(agent, csrf, 1, round.questions[1].answer)).status).toBe(409);
 
     const skippedAt = Date.now();
-    const skip = await submit(agent, csrf, 0, null);
+    const skip = await answerDisplayed(agent, csrf, 0, null);
     expect(skip.status, skip.text).toBe(201);
     expect(skip.body.match).toMatchObject({ you: { score: 0, answered: 1 }, question: null });
     expect(skip.body.match.blockedUntil).toBeGreaterThanOrEqual(skippedAt + 3000);
@@ -179,50 +212,166 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(replay.body.match.blockedUntil).toBe(skip.body.match.blockedUntil);
     expect((await agent.get(ranked)).body.match.question).toBeNull();
     expect((await submit(agent, csrf, 1, round.questions[1].answer)).status).toBe(409);
-    const otherAnswer = await submit(other, otherCsrf, 0, round.questions[0].answer);
-    expect(otherAnswer.body.match.you).toMatchObject({ score: 1, answered: 1 });
+    const otherAnswer = await answerDisplayed(other, otherCsrf, 0, round.questions[0].answer);
+    expect(otherAnswer.body.match.you).toMatchObject({ score: 10, answered: 1 });
     expect(otherAnswer.body.match.question).not.toBeNull();
 
     await db.rankedMatches.updateOne(
       { _id: match.id, 'players.userId': userId },
       { $set: { 'players.$.blockedUntil': Date.now() - 1 } },
     );
-    let score = 0;
-    for (let index = 1; index <= 11; index++) {
-      const question = round.questions[index];
-      const points = index === 5 || index === 11 ? 2 : 1;
-      const current = await agent.get(ranked);
-      expect(current.body.match.question.points).toBe(points);
-      const response = await submit(agent, csrf, index, question.answer);
-      expect(response.status, response.text).toBe(201);
-      score += points;
-      expect(response.body.match.you.score).toBe(score);
+    const speed = await answerDisplayed(agent, csrf, 1, round.questions[1].answer);
+    expect(speed.body.match).toMatchObject({
+      phase: { kind: 'speed' },
+      you: { score: 10 },
+      lastAnswer: { index: 1, correct: true, points: 10 },
+    });
+    expect((await submit(agent, csrf, 56, round.questions[56].answer)).status).toBe(409);
+
+    await setElapsed(30_100);
+    async function expectBreak(section: string, youPoints: number, opponentPoints: number) {
+      const [left, right] = await Promise.all([agent.get(ranked), other.get(ranked)]);
+      expect(left.body.match).toMatchObject({
+        phase: { kind: 'break', section, youPoints, opponentPoints },
+        question: null,
+        result: null,
+      });
+      expect(right.body.match).toMatchObject({
+        phase: { kind: 'break', section, youPoints: opponentPoints, opponentPoints: youPoints },
+        question: null,
+      });
+      expect(left.body.match.phase.endsAt - left.body.match.phase.startsAt).toBe(5000);
+      expect(left.body.match.phase.endsAt).toBe(right.body.match.phase.endsAt);
+      expect(left.body.match).not.toHaveProperty('questionToken');
     }
-    // Jump to the final question to verify high indexes and the finish-time tiebreak.
-    await db.rankedMatches.updateOne(
-      { _id: match.id },
-      {
-        $set: {
-          'players.0.answered': 59,
-          'players.1.answered': 59,
-          'players.0.score': 61,
-          'players.1.score': 61,
-        },
-      },
-    );
-    expect((await submit(agent, csrf, 59, round.questions[59].answer)).status).toBe(201);
-    expect((await submit(other, otherCsrf, 59, round.questions[59].answer)).status).toBe(201);
+    await expectBreak('speed', 10, 10);
+    expect((await submit(agent, csrf, 56, round.questions[56].answer)).status).toBe(409);
+    await setElapsed(35_100);
+    const reading = await agent.get(ranked);
+    expect(reading.body.match).toMatchObject({
+      phase: { kind: 'reading' },
+      questionIndex: 56,
+      question: { kind: 'reading', points: 50 },
+    });
+    expect(reading.body.match.phase.endsAt - reading.body.match.phase.startsAt).toBe(45_000);
+    expect((await submit(agent, csrf, 2, round.questions[2].answer)).status).toBe(409);
+    const firstRead = await answerDisplayed(agent, csrf, 56, round.questions[56].answer);
+    expect(firstRead.body.match).toMatchObject({ questionIndex: 57, you: { score: 60 } });
+    const wrongChoice = (round.questions[57].answer + 1) % 4;
+    const secondRead = await answerDisplayed(agent, csrf, 57, wrongChoice);
+    expect(secondRead.body.match).toMatchObject({
+      question: null,
+      phaseComplete: true,
+      you: { score: 60 },
+      lastAnswer: { index: 57, correct: false, points: 0 },
+    });
+
+    await setElapsed(80_100);
+    await expectBreak('reading', 50, 0);
+    expect((await submit(agent, csrf, 58, round.questions[58].answer)).status).toBe(409);
+
+    await setElapsed(85_100);
+    const hearing = await agent.get(ranked);
+    expect(hearing.body.match).toMatchObject({
+      phase: { kind: 'listening', number: 1 },
+      question: null,
+      phaseComplete: false,
+    });
+    expect(hearing.body.match.phase).not.toHaveProperty('options');
+    expect(hearing.body.match.phase.answerOpensAt - hearing.body.match.phase.startsAt).toBe(15_000);
+    expect(hearing.body.match.phase.endsAt - hearing.body.match.phase.answerOpensAt).toBe(5_000);
+    expect((await submit(agent, csrf, 58, round.questions[58].answer)).status).toBe(409);
+    await setElapsed(100_100);
+    const audioAnswer = await agent.get(ranked);
+    expect(audioAnswer.body.match).toMatchObject({
+      questionIndex: 58,
+      question: { kind: 'listening', points: 20 },
+    });
+    expect((await submit(agent, csrf, 58, null)).status).toBe(409);
+    const heard = await answerDisplayed(agent, csrf, 58, round.questions[58].answer);
+    expect(heard.body.match).toMatchObject({
+      question: null,
+      phaseComplete: true,
+      you: { score: 80 },
+    });
+
+    await setElapsed(105_100);
+    expect((await other.get(ranked)).body.match).toMatchObject({
+      phase: { kind: 'listening', number: 2 },
+      question: null,
+    });
+    await setElapsed(120_100);
+    expect((await submit(other, otherCsrf, 58, round.questions[58].answer)).status).toBe(409);
+    const last = await answerDisplayed(other, otherCsrf, 59, round.questions[59].answer);
+    expect(last.body.match).toMatchObject({ you: { score: 30 }, result: null });
+    await setElapsed(125_100);
+    await expectBreak('listening', 20, 20);
+    await setElapsed(130_100);
     const winner = await agent.get(ranked);
     const loser = await other.get(ranked);
     expect(winner.body).toMatchObject({
       elo: 1016,
-      match: { result: { outcome: 'win', eloChange: 16 } },
+      match: {
+        result: { outcome: 'win', eloChange: 16, reward: { gold: 30, wood: 15, knowledge: 5 } },
+      },
     });
     expect(loser.body).toMatchObject({
       elo: 984,
       match: { result: { outcome: 'loss', eloChange: -16 } },
     });
     expect((await submit(agent, csrf, 59, 0)).body.elo).toBe(1016);
+    expect(await db.school(userId)).toMatchObject({
+      gold: ownSchool.gold + 30,
+      wood: ownSchool.wood + 15,
+      knowledge: ownSchool.knowledge + 5,
+      version: ownSchool.version + 1,
+    });
+    expect(await db.school(otherId)).toEqual(rivalSchool);
+    const history = await agent.get(ranked + '/history');
+    expect(history.status, history.text).toBe(200);
+    expect(history.body).toHaveLength(1);
+    expect(history.body[0]).toMatchObject({
+      id: match.id,
+      eloBefore: 1000,
+      score: 80,
+      opponentScore: 30,
+      sections: { speed: 10, reading: 50, listening: 20 },
+      opponentSections: { speed: 10, reading: 0, listening: 20 },
+    });
+    expect(history.body[0]).not.toHaveProperty('questions');
+    expect((await request(app.getHttpServer()).get(reviewPath)).status).toBe(401);
+    const review = await agent.get(reviewPath);
+    expect(review.status, review.text).toBe(200);
+    expect(review.body.map((item: { index: number }) => item.index)).toEqual(
+      Array.from({ length: 60 }, (_, index) => index),
+    );
+    expect(review.body[0]).toMatchObject({
+      submitted: null,
+      expected: round.questions[0].answer,
+      correct: null,
+    });
+    expect(review.body[57]).toMatchObject({
+      number: 2,
+      question: { kind: 'reading' },
+      submitted: wrongChoice,
+      expected: round.questions[57].answer,
+      correct: false,
+      points: 50,
+    });
+    expect(review.body[58]).toMatchObject({ number: 1, correct: true, points: 20 });
+    expect(review.body[59]).toMatchObject({
+      number: 2,
+      submitted: null,
+      expected: round.questions[59].answer,
+      correct: null,
+    });
+    const otherReview = await other.get(reviewPath);
+    expect(otherReview.body).toHaveLength(60);
+    expect(otherReview.body[57]).toMatchObject({ submitted: null, correct: null });
+    expect(otherReview.body[59]).toMatchObject({
+      submitted: round.questions[59].answer,
+      correct: true,
+    });
 
     const privateSchool = await db.schools
       .findOneAndUpdate({ ownerId: otherId }, { $set: { visitsEnabled: false } })
@@ -255,22 +404,46 @@ describe('NestJS với MongoDB replica set thực', () => {
     const waitingPlayer = secondRound.players.find(
       (player: { userId: string }) => player.userId === otherId,
     );
-    waitingPlayer.score = 3;
+    waitingPlayer.score = 30;
     waitingPlayer.answered = 3;
+    waitingPlayer.responses = [{ index: 0, submitted: 0, correct: true }];
     const fastPlayer = secondRound.players.find(
       (player: { userId: string }) => player.userId === userId,
     );
-    fastPlayer.score = 2;
+    fastPlayer.score = 20;
     fastPlayer.answered = 60;
     fastPlayer.elapsedMs = 10_000;
+    fastPlayer.responses = [{ index: 0, submitted: 0, correct: false }];
+    const endsAt = Date.now() - 1;
+    await db.rankedPlayers.updateOne(
+      { _id: otherId },
+      {
+        $set: { rewardDay: dayKey(new Date(endsAt)), rewardWins: rankedDailyRewardWins },
+      },
+    );
     await db.rankedMatches.updateOne(
       { _id: secondId },
-      { $set: { endsAt: Date.now() - 1, players: secondRound.players } },
+      { $set: { endsAt, players: secondRound.players } },
     );
     const [timedOut, timeoutWinner] = await Promise.all([agent.get(ranked), other.get(ranked)]);
     expect(timedOut.body.match.result.outcome).toBe('loss');
     expect(timeoutWinner.body.match.result.outcome).toBe('win');
+    expect(timeoutWinner.body.match.result).not.toHaveProperty('reward');
+    expect(await db.school(otherId)).toEqual(rivalSchool);
     expect(timedOut.body.elo + timeoutWinner.body.elo).toBe(2000);
+    expect(
+      (await agent.get(ranked + '/history')).body.map((entry: { id: string }) => entry.id),
+    ).toEqual([secondId, match.id]);
+    await db.schools.updateOne(
+      { ownerId: userId },
+      {
+        $set: {
+          'state.gold': ownSchool.gold,
+          'state.wood': ownSchool.wood,
+          'state.knowledge': ownSchool.knowledge,
+        },
+      },
+    );
   });
   it('paginates all schools, preserving ties across pages and including unplayed accounts', async () => {
     const players = Array.from({ length: 26 }, (_, index) => ({
