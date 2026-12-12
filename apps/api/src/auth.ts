@@ -15,6 +15,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { projectRoot } from './paths';
+import { webOrigins } from './config/web-origins';
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 export interface UserRequest extends Request {
   user: { id: string; email: string; role: string };
@@ -61,12 +62,14 @@ export class AuthService {
     const user = await this.db.users.findOne({ email }).lean();
     if (!user) return;
     const token = randomBytes(32).toString('hex');
+    const origin = webOrigins()[0];
+    if (!origin) throw new BadRequestException('Chưa cấu hình địa chỉ web để khôi phục mật khẩu.');
+    const url = new URL('/?reset=' + token, origin).href;
     await this.db.resets.create({
       userId: String(user._id),
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + 30 * 60e3),
     });
-    const url = (process.env.WEB_ORIGIN || 'http://localhost:5173') + '/?reset=' + token;
     if (process.env.SMTP_HOST) {
       await nodemailer
         .createTransport({

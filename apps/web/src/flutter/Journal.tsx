@@ -12,20 +12,12 @@ import {
   dayKey,
   learningStreak,
   questList,
-  type Placement,
 } from '@learnjp/shared';
 import { useApp } from '../api';
 import { Paper, GameButton, Icon, Dialog, Room, Banner } from './ui';
 import { StudentAvatar } from './student';
 import type { Route } from './Screens';
-const chapterTitles = [
-  'Soạn bài đón học sinh',
-  'Chuẩn bị ngày hội thể thao',
-  'Sửa phòng học chính',
-  'Sắp xếp giờ trực nhật',
-  'Mở rộng thư viện',
-  'Giúp học sinh ôn bài',
-];
+import { chapterTitles } from './chapters';
 const descriptions = [
   'Hoàn thành một bài N5 để chuẩn bị buổi học đầu tiên.',
   'Vượt rào từ vựng cấp 1: đúng ít nhất 6/8 câu để có thể mở khu thể thao.',
@@ -57,7 +49,6 @@ const students = [
 export default function Journal({
   back,
   push,
-  begin,
   start,
   onAction,
   claim,
@@ -65,7 +56,6 @@ export default function Journal({
 }: {
   back: () => void;
   push: (r: Route) => void;
-  begin: (kind: string, p?: Placement) => void;
   start: () => void;
   onAction?: (action: string) => void;
   claim?: (action: any) => Promise<boolean>;

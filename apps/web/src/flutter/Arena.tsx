@@ -11,7 +11,6 @@ type Props = {
   jumpSignal: number;
   onGate: () => void;
   onChoose: (i: number) => void;
-  onScore: (n: number) => void;
   onPause: () => void;
 };
 export default function Arena(props: Props) {
@@ -85,7 +84,6 @@ export default function Arena(props: Props) {
           if (!p.paused && !this.resolved) {
             this.elapsed += dt;
             this.timer += dt;
-            p.onScore(Math.floor(this.elapsed * (p.mode === 'runner' ? 10 : 5)) + this.bonus);
             if (p.mode === 'runner') {
               this.vy += R.gravity * dt;
               this.playerY = Math.min(h - 50, this.playerY + this.vy * dt);

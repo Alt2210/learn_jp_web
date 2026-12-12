@@ -9,7 +9,7 @@ Ngày kiểm tra: 08/11/2026. Đích chuyển đổi là giữ giao diện, nộ
 | `widgets/campus_map.dart`, mô hình campus, painter địa hình và học sinh | `apps/web/src/flutter/World.tsx`, `terrain.ts`, `student.tsx` |
 | Campus, học tập, phòng chơi, hồ sơ, học vụ, hỗ trợ, quản trị | `apps/web/src/flutter/FlutterApp.tsx`, `Screens.tsx`, `Journal.tsx`, `CampusPanels.tsx`, `ProfileForm.tsx`, `Support.tsx`, `Admin.tsx` |
 | Minigame và Flame runner/catching | `apps/web/src/flutter/Game.tsx`, `QuestionLayouts.tsx`, `Arena.tsx` |
-| `models/school_progress.dart`, nhiệm vụ, phần thưởng, mở khóa | `packages/shared/src/index.ts`, `flutter-parity.ts` |
+| `models/school_progress.dart`, nhiệm vụ, phần thưởng, mở khóa | `packages/shared/src/school.ts`, `rewards.ts`, `flutter-parity.ts` |
 | `providers/study_provider.dart`, SM2, thống kê, bài thi thử | `packages/shared/src/flutter-parity.ts`, `apps/api/src/game.ts` |
 | Ngân hàng câu hỏi và lộ trình N5 | `packages/shared/src/data/` — 35 câu, 5 chặng, 10 bài |
 
@@ -20,6 +20,10 @@ Các quy tắc được chuyển gồm HP, thời gian chờ từng trò, số c
 Chép chính tả sử dụng khoảng cách trên Unicode code point như Dart. Viết Kanji dùng mặt nạ ký tự 96 × 96 xuất từ Flutter gốc, vùng dung sai và ngưỡng bao phủ theo thuật toán nguồn; không phải bộ nhận dạng thứ tự nét.
 
 ## Bằng chứng kiểm tra
+
+Ngày 12/12/2026, sau khi tổ chức lại mã nguồn, `npm.cmd run lint` và build production đều đạt. Vitest đạt 42/42 với MongoDB replica set cục bộ, gồm ba ca mới cho store và kiểm tra origin của email trong luồng đặt lại mật khẩu. Playwright đạt 4/4 trên Microsoft Edge ở các kích thước desktop và điện thoại. Vite báo hai gói JavaScript vượt 500 kB sau minify, gồm gói chính và Phaser.
+
+### Lượt đối chiếu Flutter ngày 08/11/2026
 
 - TypeScript: kiểm tra kiểu cho API, web và shared.
 - Vitest: **39/39 ca đạt**, gồm domain, API thực với MongoDB replica set, hành trình khai giảng, migration và đối chiếu Dart.

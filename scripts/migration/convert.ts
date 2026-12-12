@@ -195,14 +195,12 @@ export function convertSchool(record: any, ownerId: string, id: string): School 
         { correct: stats[prefix + 'Correct'] || 0, total: stats[prefix + 'Total'] || 0 },
       ]),
     );
-    (s as any).recentAnswers = (stats.recentAnswers || [])
-      .slice(0, 50)
-      .map((a: any) => ({
-        text: a.questionText,
-        skill: typeof a.skillCategory === 'number' ? SKILLS[a.skillCategory] : a.skillCategory,
-        correct: a.correct,
-        time: a.time,
-      }));
+    (s as any).recentAnswers = (stats.recentAnswers || []).slice(0, 50).map((a: any) => ({
+      text: a.questionText,
+      skill: typeof a.skillCategory === 'number' ? SKILLS[a.skillCategory] : a.skillCategory,
+      correct: a.correct,
+      time: a.time,
+    }));
   }
   s.history = (progress.history || []).slice(0, 100).map((h: any, i: number) => ({
     sessionId: 'legacy:' + record.uid + ':' + i,

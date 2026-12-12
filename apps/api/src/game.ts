@@ -22,7 +22,6 @@ import {
   dayKey,
 } from '@learnjp/shared';
 import { randomInt } from 'node:crypto';
-import type { ClientSession } from 'mongoose';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import path from 'node:path';
 import { projectRoot } from './paths';
@@ -621,8 +620,7 @@ export class GameService {
       const game = await this.db.games.findOne({ _id: id, userId }).session(tx).lean();
       if (!game) throw new NotFoundException();
       if (game.status === 'completed') return game.result;
-      const expired = new Date(game.expiresAt).getTime() < Date.now(),
-        answered = game.answers.length,
+      const answered = game.answers.length,
         correct = game.answers.filter((a: any) => a.correct).length,
         total = game.questions.length,
         completed = answered === total;

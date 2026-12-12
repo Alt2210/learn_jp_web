@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { readdir, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,7 +13,6 @@ let app: INestApplication,
   agent: ReturnType<typeof request.agent>,
   other: ReturnType<typeof request.agent>,
   csrf = '',
-  otherCsrf = '',
   userId = '';
 const profile = {
   principalName: 'Trinh',
@@ -41,7 +40,7 @@ beforeAll(async () => {
   const b = await other
     .post('/api/auth/register')
     .send({ ...profile, email: 'b@example.test', password: 'secure-password-123' });
-  otherCsrf = b.body.csrf;
+  expect(b.status).toBe(201);
 });
 afterAll(async () => {
   if (db) await db.connection.dropDatabase();
@@ -338,7 +337,11 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(second.body.id).toBe(first.body.id);
     expect(await db.tickets.countDocuments({ ownerId: userId, operationId })).toBe(1);
   });
-  it('khôi phục mật khẩu bằng token một lần và thu hồi phiên cũ', async () => {
+  it('khôi phục mật khẩu bằng token một lần và thu hồi phiên cũ', async ({ onTestFinished }) => {
+    vi.stubEnv('WEB_ORIGIN', 'https://school.example.test, http://localhost:5173');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
     const forgot = await request(app.getHttpServer())
       .post('/api/auth/forgot')
       .send({ email: 'b@example.test' });
@@ -356,6 +359,7 @@ describe('NestJS với MongoDB replica set thực', () => {
       }
     }
     expect(mail).toBeTruthy();
+    expect(new URL(mail.url).origin).toBe('https://school.example.test');
     const token = new URL(mail.url).searchParams.get('reset');
     const reset = await request(app.getHttpServer())
       .post('/api/auth/reset')

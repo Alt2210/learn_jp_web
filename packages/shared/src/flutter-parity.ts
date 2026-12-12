@@ -1,5 +1,5 @@
-import type { Placement, Question, School } from './index';
-import { footprint } from './index';
+import type { Placement, Question, School } from './models';
+import { footprint } from './school';
 export { default as FLUTTER_VERBS } from './data/flutter-verbs.json';
 export { default as FLUTTER_KANJI_MASKS } from './data/flutter-kanji-masks.json';
 export const OPENING_STORIES = [

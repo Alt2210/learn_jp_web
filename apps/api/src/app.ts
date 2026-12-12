@@ -10,17 +10,18 @@ import { Database } from './database';
 import { AuthService, SessionGuard } from './auth';
 import { GameService } from './game';
 import { FileService } from './files';
-import {
-  AuthController,
-  GameController,
-  SupportController,
-  AdminController,
-  HealthController,
-} from './controllers';
+import { AuthController } from './controllers/auth.controller';
+import { GameController } from './controllers/game.controller';
+import { AdminController } from './controllers/admin.controller';
+import { HealthController } from './controllers/health.controller';
+import { SupportController } from './controllers/support.controller';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { projectRoot } from './paths';
+import { webOrigins } from './config/web-origins';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Request, Response, NextFunction } from 'express';
 @Catch()
 class Errors implements ExceptionFilter {
   catch(error: any, host: ArgumentsHost) {
@@ -74,19 +75,14 @@ export async function createApp(
     providers: [Database, AuthService, SessionGuard, GameService, FileService],
   })
   class AppModule {}
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: process.env.NODE_ENV === 'test' ? false : ['log', 'error', 'warn'],
   });
   app.use(helmet());
   app.use(cookieParser());
-  const origins = (
-    process.env.WEB_ORIGIN ||
-    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173,http://127.0.0.1:5173')
-  )
-    .split(',')
-    .filter(Boolean);
+  const origins = webOrigins();
   app.enableCors({ origin: origins, credentials: true });
-  app.use((req: any, res: any, next: any) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
       req.headers.origin &&
@@ -105,6 +101,7 @@ export async function createApp(
       legacyHeaders: false,
     }),
   );
+  app.useBodyParser('json');
   for (const route of ['/api/auth/login', '/api/auth/forgot'])
     app.use(
       route,
@@ -129,12 +126,17 @@ export async function createApp(
   const content = JSON.parse(
     await readFile(path.join(projectRoot, 'packages/shared/src/data/questions.json'), 'utf8'),
   );
-  for (const q of content)
-    await db.questions.updateOne(
-      { _id: q.id },
-      { $setOnInsert: { data: q, active: true } },
-      { upsert: true },
+  if (content.length) {
+    await db.questions.bulkWrite(
+      content.map((question: { id: string }) => ({
+        updateOne: {
+          filter: { _id: question.id },
+          update: { $setOnInsert: { data: question, active: true } },
+          upsert: true,
+        },
+      })),
     );
+  }
   const units = JSON.parse(
     await readFile(path.join(projectRoot, 'packages/shared/src/data/catalog.json'), 'utf8'),
   );

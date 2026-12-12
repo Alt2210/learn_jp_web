@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicQuestion } from '@learnjp/shared';
 import { GameButton, Icon } from './ui';
 export function VerbPrompt({ q }: { q: PublicQuestion }) {
@@ -42,13 +42,11 @@ export function DialoguePrompt({
   text,
   done,
   replay,
-  skip,
 }: {
   activity: string;
   text: string;
   done: boolean;
   replay: () => void;
-  skip: () => void;
 }) {
   return (
     <>

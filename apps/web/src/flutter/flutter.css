@@ -481,6 +481,9 @@ textarea:focus-visible {
   z-index: 80;
   max-width: 90vw;
 }
+.f-snackbar[role='status'] {
+  pointer-events: none;
+}
 .f-snackbar.error {
   background: #8a4536;
 }

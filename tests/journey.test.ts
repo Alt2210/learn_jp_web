@@ -13,16 +13,14 @@ beforeAll(async () => {
   );
   db = app.get(Database);
   agent = request.agent(app.getHttpServer());
-  const r = await agent
-    .post('/api/auth/register')
-    .send({
-      email: 'journey@example.test',
-      password: 'journey-password-123',
-      principalName: 'Hiệu trưởng',
-      schoolName: 'Sakura',
-      entryLevel: 'new',
-      dailyGoal: 10,
-    });
+  const r = await agent.post('/api/auth/register').send({
+    email: 'journey@example.test',
+    password: 'journey-password-123',
+    principalName: 'Hiệu trưởng',
+    schoolName: 'Sakura',
+    entryLevel: 'new',
+    dailyGoal: 10,
+  });
   expect(r.status, r.text).toBe(201);
   csrf = r.body.csrf;
   user = r.body.user.id;

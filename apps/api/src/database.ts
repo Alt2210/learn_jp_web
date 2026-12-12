@@ -1,6 +1,5 @@
 import {
   Injectable,
-  Inject,
   ConflictException,
   BadRequestException,
   NotFoundException,
@@ -83,8 +82,8 @@ export class Database {
         operationId: String,
         payloadHash: String,
         title: String,
-        issueType:String,
-        otherIssueType:String,
+        issueType: String,
+        otherIssueType: String,
         body: String,
         attachments: [mixed],
         response: String,

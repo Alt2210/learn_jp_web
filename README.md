@@ -2,14 +2,14 @@
 
 Bản chuyển đổi cục bộ từ `C:\GR1\learn_jp` sang TypeScript, React, Phaser, NestJS và MongoDB. Mã nguồn nằm độc lập trong thư mục này; không cần Flutter hoặc Firebase để chạy bản mới.
 
-Mục tiêu là giữ giao diện, tài sản hình ảnh, nội dung và thuật toán của Flutter gốc. Giao diện đang sử dụng nằm trong `apps/web/src/flutter/`; các màn hình thiết kế lại trước đó không còn là giao diện khởi chạy. Xem [bản đối chiếu và phạm vi đã kiểm tra](docs/VERIFICATION.md).
+Giao diện React trong `apps/web/src/flutter/` tái hiện campus, phòng chơi và màn hình của bản Flutter gốc. Phaser vẽ campus và các hoạt động thời gian thực. [Phạm vi đối chiếu với Flutter](docs/VERIFICATION.md).
 
 ## Chạy trên Windows
 
 Yêu cầu Node.js 22.12+ hoặc 24 LTS, npm. Các lệnh PowerShell dùng `npm.cmd` để tránh chính sách chặn `npm.ps1`.
 
 ```powershell
-cd C:\Users\trinh\Downloads\CNWEB\learnjp
+# Chạy từ thư mục gốc của repository
 npm.cmd ci
 Copy-Item .env.example .env
 ```
@@ -73,12 +73,14 @@ Tải lại trang để thấy mục Quản trị. Không có API cho phép clie
 MongoDB cần đang chạy trước các bài kiểm tra API; chúng tạo database riêng và xóa đúng database kiểm thử sau khi xong.
 
 ```powershell
-npm.cmd run typecheck
+npm.cmd run lint
 npm.cmd test
 npm.cmd run build
 ```
 
-Để chạy kiểm thử trình duyệt: giữ `npm.cmd run dev` đang chạy, có Google Chrome đã cài:
+Lệnh `lint` chạy TypeScript strict, kiểm tra biến/import chưa dùng và kiểm tra định dạng Prettier. Có thể chạy riêng `npm.cmd run typecheck` hoặc `npm.cmd run format:check`.
+
+Để chạy kiểm thử trình duyệt, khởi động API và Vite bằng `npm.cmd run dev`. Playwright mặc định dùng Chrome. Với Edge đã cài, đặt `$env:PLAYWRIGHT_CHANNEL='msedge'` trong terminal chạy test. E2E tạo tài khoản và trường qua API. Khi cần tách dữ liệu, đặt `MONGODB_URI` trỏ tới database thử nghiệm trước khi khởi động API.
 
 ```powershell
 npm.cmd run test:e2e
@@ -91,15 +93,33 @@ Build xuất `apps/web/dist`, `apps/api/dist`, `packages/shared/dist`. Khi tri�
 ## Cấu trúc
 
 ```text
-apps/web/                 React, Vite, Phaser, IndexedDB
-apps/api/                 NestJS, auth, MongoDB, game sessions, files
-packages/shared/          Types, validation, luật thưởng/xây dựng và dữ liệu N5
-scripts/                  Công cụ nhập/xuất và cấp quyền quản trị
-tests/                    Kiểm thử domain, API, hành trình và migration
-e2e/                      Kiểm thử trình duyệt
-infra/                    Docker Compose MongoDB
-docs/                     Chuyển dữ liệu và tình trạng nghiệm thu
+apps/
+  web/src/
+    main.tsx              Điểm khởi chạy React
+    flutter/              Campus, phòng chơi, component và CSS đối chiếu bản gốc
+      screens/            Đăng nhập, mật khẩu, học tập, học vụ và báo cáo
+    api/request.ts        Gọi HTTP, gửi cookie/CSRF, giải mã phản hồi và lỗi
+    state/app-store.ts    Phiên đăng nhập, tiến độ, thao tác chờ và đồng bộ
+    storage/drafts.ts     Snapshot và bản nháp IndexedDB theo tài khoản
+  api/src/
+    app.ts                Khởi tạo NestJS, middleware và seed nội dung
+    controllers/          Auth, game, support, admin, health và validation ID
+    config/               Cấu hình origin cho CORS và email khôi phục
+    auth.ts, game.ts      Xác thực, phiên chơi và chấm bài
+    database.ts, files.ts Truy cập MongoDB, transaction và tệp đính kèm
+packages/shared/src/
+  index.ts                Các export công khai của @learnjp/shared
+  models.ts               Kiểu dữ liệu
+  school-catalog.ts       Danh mục công trình, hoạt động và các mốc
+  school.ts, rewards.ts   Trạng thái trường, nhiệm vụ và phần thưởng
+  validation.ts           Schema Zod cho tài khoản và thao tác trường
+  data/                   Nội dung và dữ liệu tham chiếu
+scripts/                  Công cụ vận hành, migration và đối chiếu Flutter
+tests/, e2e/              Vitest và Playwright
+infra/, docs/, reference/ Docker Compose, tài liệu và ảnh đối chiếu
 ```
+
+Quy ước phát triển và cách chọn vị trí cho mã mới nằm trong [AGENTS.md](AGENTS.md).
 
 ## Dữ liệu của bản Flutter
 

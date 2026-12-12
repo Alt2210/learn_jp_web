@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FLUTTER_TIMING, type PublicQuestion } from '@learnjp/shared';
 import { api, useApp, readDraft, saveDraft } from '../api';
-import { GameButton, Dialog, Icon, Briefing, ACTIVITY, Paper, Banner } from './ui';
+import { GameButton, Dialog, Icon, Briefing, ACTIVITY, Paper, Banner, Room } from './ui';
 import Arena from './Arena';
 import {
   VerbPrompt,
@@ -11,23 +11,7 @@ import {
   ReadingPaper,
   DrawingPad,
 } from './QuestionLayouts';
-import { Room } from './ui';
-export function speakJapanese(
-  text: string,
-  rate = Number(localStorage.getItem('settings.speechRate') || '.5') * 2,
-) {
-  if (!('speechSynthesis' in window)) {
-    useApp.getState().notify('Không phát được âm thanh trên trình duyệt này.');
-    return;
-  }
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ja-JP';
-  u.rate = rate;
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('ja'));
-  if (voice) u.voice = voice;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
+import { speakJapanese } from './speech';
 const japanese = (text: string) =>
   text.match(/[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]+/g)?.join(' ') ||
   text
@@ -62,8 +46,7 @@ export default function Game({
     [gate, setGate] = useState(activity !== 'runner'),
     [typed, setTyped] = useState(''),
     [dictationTime, setDictationTime] = useState(25),
-    [selected, setSelected] = useState<number | null>(null),
-    [score, setScore] = useState(0);
+    [selected, setSelected] = useState<number | null>(null);
   const locked = useRef(false),
     latest = useRef<any>({}),
     transition = useRef(0),
@@ -90,7 +73,6 @@ export default function Game({
     setSelected(null);
     setInput('');
     setOrder([]);
-    setScore(0);
     try {
       let s, saved;
       if (activity === 'exam' && !restart) {
@@ -196,7 +178,6 @@ export default function Game({
             : r.index >= r.total || r.hp <= 0
               ? 0
               : ((FLUTTER_TIMING as Record<string, number>)[activity] ?? 2000);
-        if (r.feedback?.correct && activity === 'catch') setScore((v) => v + 100);
       }
     } catch (e: any) {
       if (activity === 'exam') setSelected(previousSelected);
@@ -521,7 +502,6 @@ export default function Game({
                         jumpSignal={feedback?.correct ? session.index : 0}
                         onGate={() => setGate(true)}
                         onChoose={(value) => void answer(value)}
-                        onScore={setScore}
                         onPause={() => setPause(true)}
                       />
                     </>
@@ -588,7 +568,6 @@ export default function Game({
                           if (localStorage.getItem('settings.speechEnabled') !== 'false')
                             speakJapanese(japanese(q.text));
                         }}
-                        skip={() => setTyped(japanese(q.text))}
                       />
                       <div className="f-dialogue-answers">{choices}</div>
                       {typed !== japanese(q.text) && (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, logout, useApp } from '../api';
+import { api, logout } from '../api';
 import { Room, Paper, Dialog, GameButton, Icon } from './ui';
 import LessonEditor from './LessonEditor';
 const types: Record<string, string> = {
