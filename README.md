@@ -50,6 +50,12 @@ npm.cmd run dev
 - Backend chấm và ghi thưởng; cập nhật tài nguyên và biên nhận chống lặp bằng transaction MongoDB, kiểm tra version để chống ghi đè giữa hai tab.
 - IndexedDB lưu snapshot trường, thông tin tiếp tục phiên thi và thao tác trường đang chờ xác nhận theo tài khoản. Khi offline chỉ đọc cache; không cộng vật liệu chưa được server xác nhận.
 
+## Ghé thăm trường
+
+- Trường mặc định mở cửa đón khách, kể cả các trường cũ chưa lưu cài đặt này. Để đóng cửa, bấm tên trường của mình, chọn **Cài đặt** và tắt **Cho phép người khác ghé thăm**.
+- Từ tài khoản khác, bấm tên trường của mình rồi chọn **Ghé thăm trường**. Tìm theo tên và mở khuôn viên để xem bản đồ, công trình và cấp của chúng. Khách có thể kéo và thu phóng bản đồ kể cả khi chủ trường đã thoát game.
+- Khi chủ trường tắt quyền ghé, trường biến mất khỏi kết quả tìm kiếm mới và các lần mở bản đồ tiếp theo bị từ chối. Phiên xem đã mở hiển thị bản lưu đã tải cho đến khi khách rời màn hình.
+
 ## Quản trị
 
 Sau khi đăng ký tài khoản cần quản trị, chạy trong môi trường tin cậy:

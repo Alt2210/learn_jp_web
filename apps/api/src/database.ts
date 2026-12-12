@@ -45,6 +45,7 @@ export class Database {
       ownerId: { type: String, required: true, unique: true },
       state: { type: mixed, required: true },
       version: { type: Number, required: true },
+      visitsEnabled: { type: Boolean, default: true },
     });
     this.sessions = model(
       'AuthSession',

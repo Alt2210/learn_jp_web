@@ -15,6 +15,7 @@ import { GameController } from './controllers/game.controller';
 import { AdminController } from './controllers/admin.controller';
 import { HealthController } from './controllers/health.controller';
 import { SupportController } from './controllers/support.controller';
+import { SchoolVisitsController } from './controllers/school-visits.controller';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -71,6 +72,7 @@ export async function createApp(
       SupportController,
       AdminController,
       HealthController,
+      SchoolVisitsController,
     ],
     providers: [Database, AuthService, SessionGuard, GameService, FileService],
   })

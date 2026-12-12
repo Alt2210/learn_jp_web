@@ -65,6 +65,27 @@ export interface HistoryEntry {
   time: string;
   reward: Reward;
 }
+export interface SchoolVisitSummary {
+  id: string;
+  name: string;
+  level: number;
+}
+
+export interface SchoolVisitPage {
+  schools: SchoolVisitSummary[];
+  nextCursor: string | null;
+}
+
+export interface SchoolVisitSettings {
+  enabled: boolean;
+}
+
+export interface SchoolVisit extends SchoolVisitSummary {
+  campus: Pick<School, 'plots' | 'placements' | 'residents'> & {
+    facilities: Record<string, { level: number }>;
+  };
+}
+
 export interface Question {
   id: string;
   type: string;

@@ -1,6 +1,11 @@
 import { DartRandom } from '@learnjp/shared';
 import { project, type School, PLOTS } from '@learnjp/shared';
-export function terrain(width: number, height: number, school: School, editing: boolean) {
+export function terrain(
+  width: number,
+  height: number,
+  school: Pick<School, 'plots'>,
+  editing: boolean,
+) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

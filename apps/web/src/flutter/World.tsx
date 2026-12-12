@@ -11,7 +11,7 @@ import {
   residentSpots,
   placementError,
   PLOTS,
-  type School,
+  type SchoolVisit,
   type Placement,
 } from '@learnjp/shared';
 import { terrain, decoration } from './terrain';
@@ -24,21 +24,26 @@ export interface WorldControl {
   center: () => { x: number; y: number };
 }
 type Props = {
-  school: School;
+  school: SchoolVisit['campus'] & { version?: number };
   objective: string;
-  ready: boolean;
-  draft: Placement | null;
-  movingId?: string;
   reset: number;
-  onObject: (p: Placement) => void;
-  onMove: (p: Placement) => void;
-  onPlot: (id: number) => void;
-  onCell: (x: number, y: number) => void;
-  onResident: (id: string) => void;
   control: { current: WorldControl | null };
   paused: boolean;
   hidden?: boolean;
-};
+} & (
+  | {
+      readOnly?: false;
+      ready: boolean;
+      draft: Placement | null;
+      movingId?: string;
+      onObject: (p: Placement) => void;
+      onMove: (p: Placement) => void;
+      onPlot: (id: number) => void;
+      onCell: (x: number, y: number) => void;
+      onResident: (id: string) => void;
+    }
+  | { readOnly: true; draft: null; movingId?: never }
+);
 export default function World(props: Props) {
   const host = useRef<HTMLDivElement>(null),
     latest = useRef(props);
@@ -115,10 +120,11 @@ export default function World(props: Props) {
             }
             this.start = { x: p.x, y: p.y };
             this.dragged = false;
+            if (latest.current.readOnly) return;
             const hit = this.hitObject(p.x, p.y);
             if (hit && !latest.current.draft)
               this.long = setTimeout(() => {
-                if (!this.dragged) {
+                if (!this.dragged && !latest.current.readOnly) {
                   this.dragged = true;
                   latest.current.onMove(hit);
                 }
@@ -166,7 +172,7 @@ export default function World(props: Props) {
               this.dragged = true;
               return;
             }
-            if (this.dragged) return;
+            if (this.dragged || latest.current.readOnly) return;
             const pr = latest.current,
               pt = unproject(
                 (p.x - this.camera.x) / this.camera.scale,
@@ -303,9 +309,10 @@ export default function World(props: Props) {
         update(_t: number, ms: number) {
           const pr = latest.current;
           if (pr.hidden) return;
-          if (this.version !== pr.school.version || this.editing !== !!pr.draft) {
+          const version = pr.school.version ?? 0;
+          if (this.version !== version || this.editing !== !!pr.draft) {
             this.ground = terrain(this.world.width, this.world.height, pr.school, !!pr.draft);
-            this.version = pr.school.version;
+            this.version = version;
             this.editing = !!pr.draft;
             this.grid = new CampusWalkGrid(pr.school);
             const signature = JSON.stringify([
@@ -505,7 +512,8 @@ export default function World(props: Props) {
           focus={(x, y) => props.control.current?.focus(x, y, camera.scale)}
         />
       )}
-      {!props.draft &&
+      {!props.readOnly &&
+        !props.draft &&
         PLOTS.filter((p) => !props.school.plots.includes(p.id)).map((p) => {
           const pt = project(
             (p.id % 3) * 8 + 4,
@@ -531,21 +539,27 @@ export default function World(props: Props) {
           .filter((p) => p.kind.startsWith('fac_'))
           .map((p) => {
             const r = objectRect(p, world.width, world.height);
+            const name =
+              p.kind === 'fac_1' ? 'Phòng học' : p.kind === 'fac_2' ? 'Thư viện' : 'Sân chơi';
+            const label = name + ' · ' + (props.school.facilities[p.kind]?.level ?? 1);
             return (
               <div
                 className="f-facility-label"
                 style={xy(r.x + r.width / 2, r.y + r.height + 2)}
                 key={p.id}
               >
-                {p.kind === props.objective && (
+                {!props.readOnly && p.kind === props.objective && (
                   <button className="f-objective-tag" onClick={() => props.onObject(p)}>
                     {props.ready ? '✓ NHẬN THƯỞNG' : '! NHIỆM VỤ'}
                   </button>
                 )}
-                <GameButton compact color="#ffe6ae" onClick={() => props.onObject(p)}>
-                  {p.kind === 'fac_1' ? 'Phòng học' : p.kind === 'fac_2' ? 'Thư viện' : 'Sân chơi'}{' '}
-                  · {props.school.facilities[p.kind].level}
-                </GameButton>
+                {props.readOnly ? (
+                  <span className="f-visit-facility">{label}</span>
+                ) : (
+                  <GameButton compact color="#ffe6ae" onClick={() => props.onObject(p)}>
+                    {label}
+                  </GameButton>
+                )}
               </div>
             );
           })}
@@ -559,7 +573,7 @@ function MiniMap({
   viewport,
   focus,
 }: {
-  school: School;
+  school: Pick<SchoolVisit['campus'], 'plots' | 'placements'>;
   camera: { x: number; y: number; scale: number };
   world: { width: number; height: number };
   viewport: { width: number; height: number };

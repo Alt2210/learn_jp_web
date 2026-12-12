@@ -1,0 +1,90 @@
+.f-visit-search,
+.f-visit-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.f-visit-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #fffaf0;
+  border: 1px solid #9d8660;
+  border-radius: 10px;
+}
+
+.f-visit-search button {
+  min-height: 42px;
+  padding: 8px 12px;
+  background: #486d49;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.f-visit-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.f-visit-list li {
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid #d8c7a7;
+}
+
+.f-visit-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-visit-list li > button {
+  flex-shrink: 0;
+}
+
+.f-visit-list li > div span {
+  display: block;
+  color: #66553f;
+}
+
+.f-visit-campus {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.f-visit-campus .f-visit-header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.f-visit-campus .f-visit-header h1 {
+  position: static;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 800;
+}
+
+.f-visit-header span {
+  font-size: 12px;
+  color: #66553f;
+}
+
+.f-visit-campus .f-facility-label {
+  pointer-events: none;
+}
+
+.f-visit-facility {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid #9d8660;
+  border-radius: 12px;
+  background: #fff0c8;
+  color: #493d32;
+  font-size: 12px;
+  font-weight: 700;
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Room, Banner, Paper, Icon } from './ui';
+import VisitSettings from './VisitSettings';
 export default function Settings({ back }: { back: () => void }) {
   const [rate, setRate] = useState(Number(localStorage.getItem('settings.speechRate') || '.5')),
     [enabled, setEnabled] = useState(localStorage.getItem('settings.speechEnabled') !== 'false');
@@ -51,6 +52,7 @@ export default function Settings({ back }: { back: () => void }) {
           Tốc độ áp dụng cho phần nghe hiểu và chép chính tả.
         </p>
       </Paper>
+      <VisitSettings />
     </Room>
   );
 }

@@ -60,6 +60,61 @@ describe('NestJS với MongoDB replica set thực', () => {
     const me = await agent.get('/api/auth/me');
     expect(me.body.user.id).toBe(userId);
   });
+  it('opens campuses by default and checks access again after the owner closes them', async () => {
+    const path = '/api/school-visits';
+    const school = await db.schools.findOne({ ownerId: userId }).lean();
+    const visitPath = path + '/' + school._id;
+    const settingsPath = path + '/settings';
+    const anonymous = request(app.getHttpServer());
+
+    expect((await anonymous.get(path)).status).toBe(401);
+    expect((await anonymous.get(visitPath)).status).toBe(401);
+    expect(school.visitsEnabled).toBe(true);
+    expect((await agent.get(settingsPath)).body).toEqual({ enabled: true });
+    expect((await other.get(visitPath)).status).toBe(200);
+    expect((await agent.put(settingsPath).send({ enabled: true })).status).toBe(403);
+
+    const ownerSettings = (enabled: boolean) =>
+      agent.put(settingsPath).set('x-csrf-token', csrf).send({ enabled });
+    await db.schools.updateOne({ _id: school._id }, { $unset: { visitsEnabled: 1 } });
+    expect((await agent.get(settingsPath)).body).toEqual({ enabled: true });
+    try {
+      const summary = { id: String(school._id), name: profile.schoolName, level: 1 };
+      expect((await other.get(path).query({ q: 'sakura' })).body).toEqual({
+        schools: [summary],
+        nextCursor: null,
+      });
+      expect((await other.get(path).query({ q: '.*' })).body.schools).toEqual([]);
+      expect((await agent.get(path)).body.schools).not.toContainEqual(summary);
+      const visit = await other.get(visitPath);
+      expect(visit.status).toBe(200);
+      expect(visit.headers['cache-control']).toBe('private, no-store');
+      const snapshot = school.state;
+      expect(visit.body).toEqual({
+        ...summary,
+        campus: {
+          plots: snapshot.plots,
+          placements: snapshot.placements,
+          facilities: { fac_1: { level: 1 }, fac_2: { level: 1 }, fac_3: { level: 1 } },
+          residents: snapshot.residents,
+        },
+      });
+
+      const visitorSession = await other.get('/api/auth/me');
+      const forge = await other
+        .put(settingsPath)
+        .set('x-csrf-token', visitorSession.body.csrf)
+        .send({ enabled: false, ownerId: userId });
+      expect(forge.status).toBe(200);
+      expect((await other.get(visitPath)).status).toBe(200);
+    } finally {
+      expect((await ownerSettings(false)).body).toEqual({ enabled: false });
+    }
+    expect((await agent.get(settingsPath)).body).toEqual({ enabled: false });
+    expect((await other.get(visitPath)).status).toBe(404);
+    expect((await other.get(path)).body.schools).toEqual([]);
+    expect((await agent.get('/api/school')).body).toEqual(school.state);
+  });
   it('không cấp admin từ payload đăng ký và từ chối API admin', async () => {
     expect((await agent.get('/api/admin/stats')).status).toBe(403);
     expect((await db.users.findById(userId)).role).toBe('player');

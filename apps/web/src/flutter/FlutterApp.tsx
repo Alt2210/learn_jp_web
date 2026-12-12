@@ -24,6 +24,7 @@ import { BuildCatalog, FacilitySheet, PlotSheet } from './CampusPanels';
 import GameScreen from './GameScreen';
 import { chapterTitles } from './chapters';
 import { Auth, ResetPassword } from './screens/Auth';
+import SchoolVisits from './screens/SchoolVisits';
 const chapterActions = [
   'Vào lớp học',
   'Bắt đầu vượt rào',
@@ -307,6 +308,8 @@ export default function FlutterApp() {
               <Learning route={route} push={push} back={back} />
             ) : route.name === 'minigames' ? (
               <Minigames push={push} back={back} />
+            ) : route.name === 'school-visits' ? (
+              <SchoolVisits back={back} />
             ) : (
               <Office route={route} push={push} back={back} />
             )}
@@ -578,6 +581,10 @@ export default function FlutterApp() {
             <button onClick={() => push({ name: 'profile' })}>
               <Icon name="badge_rounded" />
               Hồ sơ trường
+            </button>
+            <button onClick={() => push({ name: 'school-visits' })}>
+              <Icon name="travel_explore_rounded" />
+              Ghé thăm trường
             </button>
             <h3>VĂN PHÒNG HIỆU TRƯỞNG</h3>
             {[

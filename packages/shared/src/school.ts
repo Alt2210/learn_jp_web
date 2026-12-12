@@ -8,7 +8,7 @@ export function dayKey(date = new Date()) {
     day: '2-digit',
   }).format(date);
 }
-export const schoolLevel = (s: School) => 1 + Math.floor(s.xp / 120);
+export const schoolLevel = (s: Pick<School, 'xp'>) => 1 + Math.floor(s.xp / 120);
 export function initialSchool(id: string, ownerId: string, profile: Profile): School {
   return {
     id,
@@ -46,7 +46,11 @@ export function footprint(p: Placement) {
   if (!i) throw Error('Vật thể không tồn tại.');
   return { width: p.rotated ? i.height : i.width, height: p.rotated ? i.width : i.height };
 }
-export function placementError(s: School, p: Placement, ignore?: string) {
+export function placementError(
+  s: Pick<School, 'plots' | 'placements'>,
+  p: Placement,
+  ignore?: string,
+) {
   if (!Number.isInteger(p.x) || !Number.isInteger(p.y)) return 'Tọa độ không hợp lệ.';
   const { width: w, height: h } = footprint(p);
   if (p.x < 0 || p.y < 0 || p.x + w > 24 || p.y + h > 24)
