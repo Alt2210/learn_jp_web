@@ -1,0 +1,245 @@
+.f-ranked-lobby {
+  text-align: center;
+}
+
+.f-ranked-badge {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+}
+
+.f-ranked-lobby h2,
+.f-ranked-result h3 {
+  margin: 0;
+}
+
+.f-ranked-lobby > p {
+  margin: 8px 0 16px;
+}
+
+.f-ranked-note {
+  color: #594a36;
+  font-size: 14px;
+}
+
+.f-ranked-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-ranked-tiers li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 3px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.f-ranked-tiers li[aria-current] {
+  background: #e0ead7;
+  outline: 1px solid #72866b;
+}
+
+.f-ranked-tiers img,
+.f-ranked-score img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.f-ranked-clock,
+.f-ranked-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.f-ranked-clock {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.f-ranked-clock time {
+  font-size: 23px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-ranked-clock time[data-urgent='true'] {
+  color: #9b392a;
+}
+
+.f-ranked-match {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.f-ranked-question-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.f-ranked-question-bar p,
+.f-ranked-penalty p {
+  margin: 0 0 4px;
+}
+
+.f-ranked-points {
+  color: #2f603b;
+  font-size: 14px;
+}
+
+.f-ranked-skip {
+  min-height: 42px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+  border: 1px solid #916647;
+  border-radius: 8px;
+  background: #f8e9d8;
+  color: #693e28;
+  font-weight: 700;
+}
+
+.f-ranked-skip span {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.f-ranked-penalty {
+  text-align: center;
+  padding: 20px 8px;
+}
+
+.f-ranked-penalty strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #8c452d;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-ranked-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.f-ranked-score {
+  padding: 6px;
+  background: #faf0db;
+  text-align: left;
+  border-radius: 10px;
+}
+
+.f-ranked-score > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.f-ranked-score strong,
+.f-ranked-score span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-ranked-score span {
+  font-size: 12px;
+}
+
+.f-ranked-result {
+  display: grid;
+  gap: 8px;
+  max-width: 390px;
+  margin: 12px auto;
+}
+
+.f-ranked-question h2 {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.f-ranked-passage {
+  padding: 12px;
+  background: #f6ead1;
+  border-radius: 10px;
+  line-height: 1.65;
+}
+
+.f-ranked-question form,
+.f-ranked-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.f-ranked-question form input {
+  flex: 1;
+  min-width: 110px;
+  min-height: 42px;
+  font-size: 16px;
+  padding: 8px;
+  border: 1px solid #8e7955;
+  border-radius: 8px;
+}
+
+.f-ranked-options {
+  display: grid;
+  gap: 8px;
+}
+
+.f-ranked-question form button,
+.f-ranked-options button,
+.f-ranked-tokens button {
+  min-height: 42px;
+  padding: 8px 12px;
+  background: #f6edda;
+  color: #302b25;
+  border: 1px solid #af9a74;
+  border-radius: 8px;
+}
+
+.f-ranked-question button:disabled {
+  opacity: 0.55;
+}
+
+.f-ranked-tokens[aria-label='Thứ tự đã chọn'] {
+  min-height: 52px;
+  padding: 4px;
+  border-bottom: 1px dashed #8e7955;
+}
+
+.f-ranked-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.f-ranked-options button span {
+  font-weight: 800;
+}
+
+.f-ranked-error {
+  background: #fff7ea;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+@media (max-width: 460px) {
+  .f-ranked-score img {
+    width: 25px;
+    height: 25px;
+  }
+}

@@ -16,6 +16,8 @@ import { AdminController } from './controllers/admin.controller';
 import { HealthController } from './controllers/health.controller';
 import { SupportController } from './controllers/support.controller';
 import { SchoolVisitsController } from './controllers/school-visits.controller';
+import { RankedController } from './controllers/ranked.controller';
+import { RankedService } from './ranked/ranked.service';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -73,8 +75,9 @@ export async function createApp(
       AdminController,
       HealthController,
       SchoolVisitsController,
+      RankedController,
     ],
-    providers: [Database, AuthService, SessionGuard, GameService, FileService],
+    providers: [Database, AuthService, SessionGuard, GameService, FileService, RankedService],
   })
   class AppModule {}
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

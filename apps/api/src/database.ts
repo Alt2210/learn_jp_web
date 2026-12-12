@@ -21,6 +21,8 @@ export class Database {
   readonly tickets;
   readonly resets;
   readonly audits;
+  readonly rankedPlayers;
+  readonly rankedMatches;
   constructor(@InjectConnection() readonly connection: Connection) {
     const model = (
       name: string,
@@ -106,6 +108,27 @@ export class Database {
       [[{ expiresAt: 1 }, { expireAfterSeconds: 0 }]],
     );
     this.audits = model('AuditEvent', { actorId: String, action: String, targetId: String });
+    this.rankedPlayers = model(
+      'RankedPlayer',
+      {
+        _id: String,
+        elo: Number,
+        queuedAt: Number,
+        heartbeatAt: Number,
+        activeMatch: String,
+        lastMatch: String,
+      },
+      [[{ activeMatch: 1, heartbeatAt: 1, queuedAt: 1 }, {}]],
+    );
+    this.rankedMatches = model('RankedMatch', {
+      _id: String,
+      level: String,
+      startsAt: Number,
+      endsAt: Number,
+      questions: [mixed],
+      players: [mixed],
+      result: mixed,
+    });
   }
   async init() {
     await Promise.all(
@@ -120,6 +143,8 @@ export class Database {
         this.tickets,
         this.resets,
         this.audits,
+        this.rankedPlayers,
+        this.rankedMatches,
       ].map((m) => m.init()),
     );
   }

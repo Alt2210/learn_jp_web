@@ -56,6 +56,15 @@ npm.cmd run dev
 - Từ tài khoản khác, bấm tên trường của mình rồi chọn **Ghé thăm trường**. Tìm theo tên và mở khuôn viên để xem bản đồ, công trình và cấp của chúng. Khách có thể kéo và thu phóng bản đồ kể cả khi chủ trường đã thoát game.
 - Khi chủ trường tắt quyền ghé, trường biến mất khỏi kết quả tìm kiếm mới và các lần mở bản đồ tiếp theo bị từ chối. Phiên xem đã mở hiển thị bản lưu đã tải cho đến khi khách rời màn hình.
 
+## Đấu xếp hạng
+
+- Bấm tên trường của bạn, chọn **Đấu xếp hạng** rồi bấm **Tìm trận**. Hệ thống ghép hai người có Elo gần nhau và mở rộng khoảng tìm kiếm khi chờ lâu. Có thể quay lại màn hình xếp hạng để tiếp tục trận đang diễn ra.
+- Hai người làm cùng một chuỗi tối đa 60 câu trong 120 giây. Câu tiếp theo xuất hiện sau mỗi lượt trả lời. Có 48 câu trắc nghiệm nhanh về từ vựng và ngữ pháp, xen kẽ câu đọc Kanji, xếp câu, đọc hiểu và nghe hiểu.
+- Câu nhanh đúng được 1 điểm. Câu đọc hoặc nghe đúng được 2 điểm. Bỏ qua một câu được 0 điểm và khóa câu tiếp theo trong 3 giây, trong khi đồng hồ trận vẫn chạy.
+- Điểm cao hơn thắng. Khi bằng điểm, ưu tiên người hoàn thành cả đề sớm hơn. Nếu cả hai chưa hoàn thành, người chạm tổng điểm cuối sớm hơn thắng. Hệ thống xử hòa khi cả hai chưa hoàn thành và cùng 0 điểm, hoặc khi chỉ số dùng để phân thắng bại cũng bằng nhau.
+- Người chơi bắt đầu ở 1.000 Elo. Hệ thống dùng Elo với hệ số K = 32 và bảy bậc từ Sắt đến Thách Đấu. Độ khó đề lấy theo bậc thấp hơn trong cặp. Mỗi mức N5–N1 có hai đoạn đọc ngắn và hai đoạn nghe tiếng Nhật dài khoảng 24–32 giây.
+- Đoạn nghe WAV được phục vụ cùng tài nguyên web. Nội dung gốc nằm trong `scripts/ranked-listening.json`. Có thể tạo lại tệp bằng `scripts/generate-ranked-audio.ps1` trên Windows có cài giọng tiếng Nhật.
+
 ## Quản trị
 
 Sau khi đăng ký tài khoản cần quản trị, chạy trong môi trường tin cậy:

@@ -25,6 +25,7 @@ import GameScreen from './GameScreen';
 import { chapterTitles } from './chapters';
 import { Auth, ResetPassword } from './screens/Auth';
 import SchoolVisits from './screens/SchoolVisits';
+import Ranked from './screens/Ranked';
 const chapterActions = [
   'Vào lớp học',
   'Bắt đầu vượt rào',
@@ -310,6 +311,8 @@ export default function FlutterApp() {
               <Minigames push={push} back={back} />
             ) : route.name === 'school-visits' ? (
               <SchoolVisits back={back} />
+            ) : route.name === 'ranked' ? (
+              <Ranked back={back} />
             ) : (
               <Office route={route} push={push} back={back} />
             )}
@@ -585,6 +588,10 @@ export default function FlutterApp() {
             <button onClick={() => push({ name: 'school-visits' })}>
               <Icon name="travel_explore_rounded" />
               Ghé thăm trường
+            </button>
+            <button onClick={() => push({ name: 'ranked' })}>
+              <Icon name="emoji_events_rounded" />
+              Đấu xếp hạng
             </button>
             <h3>VĂN PHÒNG HIỆU TRƯỞNG</h3>
             {[

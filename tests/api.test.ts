@@ -119,6 +119,120 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect((await agent.get('/api/admin/stats')).status).toBe(403);
     expect((await db.users.findById(userId)).role).toBe('player');
   });
+  it('pairs two users with the same timed JLPT round and settles Elo exactly once', async () => {
+    const ranked = '/api/ranked';
+    const otherSession = await other.get('/api/auth/me');
+    const otherCsrf = otherSession.body.csrf;
+    const otherId = otherSession.body.user.id;
+    expect((await request(app.getHttpServer()).get(ranked)).status).toBe(401);
+    expect((await agent.post(ranked + '/queue')).status).toBe(403);
+    expect((await agent.get(ranked)).body.elo).toBe(1000);
+    const joined = await agent.post(ranked + '/queue').set('x-csrf-token', csrf);
+    expect(joined.body).toMatchObject({ searching: true, match: null });
+    const paired = await other.post(ranked + '/queue').set('x-csrf-token', otherCsrf);
+    expect(paired.status, paired.text).toBe(201);
+    const match = paired.body.match;
+    expect(match.level).toBe('N5');
+    expect(match.endsAt - match.startsAt).toBe(120_000);
+    expect(match.question).toBeNull();
+    expect(match.total).toBe(60);
+    const endpoint = ranked + '/matches/' + match.id + '/answers';
+    const submit = (client: typeof agent, token: string, index: number, answer: unknown) =>
+      client.post(endpoint).set('x-csrf-token', token).send({ index, answer });
+    expect((await submit(agent, csrf, 0, 'かな')).status).toBe(409);
+    const round = await db.rankedMatches.findById(match.id).lean();
+    const startsAt = Date.now() - 100;
+    await db.rankedMatches.updateOne(
+      { _id: match.id },
+      { $set: { startsAt, endsAt: startsAt + 120_000 } },
+    );
+    const [left, right] = await Promise.all([agent.get(ranked), other.get(ranked)]);
+    expect(left.body.match.id).toBe(right.body.match.id);
+    expect(left.body.match.question).toEqual({ ...round.questions[0].question, points: 1 });
+    expect(right.body.match.question).toEqual(left.body.match.question);
+    expect(left.body.match).not.toHaveProperty('questions');
+    expect(left.body.match.question).not.toHaveProperty('answer');
+    expect((await submit(agent, csrf, 1, round.questions[1].answer)).status).toBe(409);
+
+    const skippedAt = Date.now();
+    const skip = await submit(agent, csrf, 0, null);
+    expect(skip.status, skip.text).toBe(201);
+    expect(skip.body.match).toMatchObject({ you: { score: 0, answered: 1 }, question: null });
+    expect(skip.body.match.blockedUntil).toBeGreaterThanOrEqual(skippedAt + 3000);
+    const replay = await submit(agent, csrf, 0, null);
+    expect(replay.body.match.blockedUntil).toBe(skip.body.match.blockedUntil);
+    expect((await agent.get(ranked)).body.match.question).toBeNull();
+    expect((await submit(agent, csrf, 1, round.questions[1].answer)).status).toBe(409);
+    const otherAnswer = await submit(other, otherCsrf, 0, round.questions[0].answer);
+    expect(otherAnswer.body.match.you).toMatchObject({ score: 1, answered: 1 });
+    expect(otherAnswer.body.match.question).not.toBeNull();
+
+    await db.rankedMatches.updateOne(
+      { _id: match.id, 'players.userId': userId },
+      { $set: { 'players.$.blockedUntil': Date.now() - 1 } },
+    );
+    let score = 0;
+    for (let index = 1; index <= 11; index++) {
+      const question = round.questions[index];
+      const points = index === 5 || index === 11 ? 2 : 1;
+      const current = await agent.get(ranked);
+      expect(current.body.match.question.points).toBe(points);
+      const response = await submit(agent, csrf, index, question.answer);
+      expect(response.status, response.text).toBe(201);
+      score += points;
+      expect(response.body.match.you.score).toBe(score);
+    }
+    // Jump to the final question to verify high indexes and the finish-time tiebreak.
+    await db.rankedMatches.updateOne(
+      { _id: match.id },
+      {
+        $set: {
+          'players.0.answered': 59,
+          'players.1.answered': 59,
+          'players.0.score': 61,
+          'players.1.score': 61,
+        },
+      },
+    );
+    expect((await submit(agent, csrf, 59, round.questions[59].answer)).status).toBe(201);
+    expect((await submit(other, otherCsrf, 59, round.questions[59].answer)).status).toBe(201);
+    const winner = await agent.get(ranked);
+    const loser = await other.get(ranked);
+    expect(winner.body).toMatchObject({
+      elo: 1016,
+      match: { result: { outcome: 'win', eloChange: 16 } },
+    });
+    expect(loser.body).toMatchObject({
+      elo: 984,
+      match: { result: { outcome: 'loss', eloChange: -16 } },
+    });
+    expect((await submit(agent, csrf, 59, 0)).body.elo).toBe(1016);
+
+    await agent.post(ranked + '/queue').set('x-csrf-token', csrf);
+    const second = await other.post(ranked + '/queue').set('x-csrf-token', otherCsrf);
+    const secondId = second.body.match.id;
+    expect(secondId).not.toBe(match.id);
+    const secondRound = await db.rankedMatches.findById(secondId).lean();
+    const waitingPlayer = secondRound.players.find(
+      (player: { userId: string }) => player.userId === otherId,
+    );
+    waitingPlayer.score = 3;
+    waitingPlayer.answered = 3;
+    const fastPlayer = secondRound.players.find(
+      (player: { userId: string }) => player.userId === userId,
+    );
+    fastPlayer.score = 2;
+    fastPlayer.answered = 60;
+    fastPlayer.elapsedMs = 10_000;
+    await db.rankedMatches.updateOne(
+      { _id: secondId },
+      { $set: { endsAt: Date.now() - 1, players: secondRound.players } },
+    );
+    const [timedOut, timeoutWinner] = await Promise.all([agent.get(ranked), other.get(ranked)]);
+    expect(timedOut.body.match.result.outcome).toBe('loss');
+    expect(timeoutWinner.body.match.result.outcome).toBe('win');
+    expect(timedOut.body.elo + timeoutWinner.body.elo).toBe(2000);
+  });
   it('reading the current session repeatedly does not consume authentication write limits', async () => {
     for (let i = 0; i < 55; i++) expect((await agent.get('/api/auth/me')).status).toBe(200);
   });
