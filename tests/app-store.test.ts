@@ -61,25 +61,3 @@ it('clears the cached identity when the server rejects the session', async () =>
   expect(readDraft).not.toHaveBeenCalled();
   expect(useApp.getState()).toMatchObject({ ready: true, user: null, school: null, csrf: '' });
 });
-
-it('does not flag an action as unsynced while its request is still in flight', async () => {
-  let respond!: (r: Response) => void;
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => new Promise<Response>((resolve) => (respond = resolve))),
-  );
-  const done = useApp.getState().action({ kind: 'level' });
-  await vi.waitFor(() => expect(respond).toBeDefined());
-  expect(useApp.getState()).toMatchObject({ syncing: true });
-  expect(useApp.getState().pending).not.toBeNull();
-  respond(Response.json({ school: { ...school, version: school.version + 1 } }));
-  expect(await done).toBe(true);
-  expect(useApp.getState()).toMatchObject({ syncing: false, pending: null });
-});
-
-it('shows the operation as unsynced once a send fails', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Unavailable', { status: 503 })));
-  expect(await useApp.getState().action({ kind: 'level' })).toBe(false);
-  expect(useApp.getState().syncing).toBe(false);
-  expect(useApp.getState().pending).not.toBeNull();
-});

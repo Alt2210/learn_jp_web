@@ -23,8 +23,6 @@ interface Store {
   toast: string;
   error: string;
   pending: { id: string; userId: string; version: number; action: SchoolAction } | null;
-  /** True while the pending operation is being sent; the unsynced banner waits for a failure. */
-  syncing: boolean;
   set: (s: Partial<Store>) => void;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -42,7 +40,6 @@ export const useApp = create<Store>((set, get) => ({
   toast: '',
   error: '',
   pending: null,
-  syncing: false,
   set,
   notify(message) {
     set({ toast: message });
@@ -119,7 +116,6 @@ export const useApp = create<Store>((set, get) => ({
   async retry() {
     const p = get().pending;
     if (!p || p.userId !== get().user?.id) return;
-    set({ syncing: true });
     try {
       const r = await api<{ school: School }>('/school/action', {
         method: 'POST',
@@ -140,8 +136,6 @@ export const useApp = create<Store>((set, get) => ({
       }
       set({ error: e.message });
       throw e;
-    } finally {
-      set({ syncing: false });
     }
   },
 }));

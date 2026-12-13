@@ -640,7 +640,7 @@ export default function App() {
           {store.toast}
         </div>
       )}
-      {store.pending && !store.syncing && (
+      {store.pending && (
         <div className="f-sync">
           <button onClick={() => store.retry().catch(() => {})}>Chưa đồng bộ · THỬ LẠI</button>
         </div>
