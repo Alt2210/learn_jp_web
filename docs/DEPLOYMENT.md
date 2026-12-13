@@ -9,6 +9,8 @@ Tạo cluster cho môi trường triển khai, tài khoản database chỉ có q
 trên database `learnjp`, và cho phép các dải IP outbound của dịch vụ Render truy cập.
 Lưu connection string có database `/learnjp` vào biến `MONGODB_URI` trên Render.
 Không đưa connection string hoặc mật khẩu vào Git hay biến frontend.
+Production chọn database `learnjp` một cách tường minh, kể cả khi URI Atlas không
+có tên database. Chỉ đổi `MONGODB_DB_NAME` khi chủ động chọn database triển khai khác.
 Cluster cần hỗ trợ transaction; backend dùng transaction để bảo vệ tiến độ và thưởng.
 
 ## Render

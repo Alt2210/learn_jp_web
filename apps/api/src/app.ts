@@ -67,7 +67,16 @@ export async function createApp(
   uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/learnjp?replicaSet=rs0',
 ) {
   @Module({
-    imports: [MongooseModule.forRoot(uri, { serverSelectionTimeoutMS: 10000 })],
+    imports: [
+      MongooseModule.forRoot(uri, {
+        serverSelectionTimeoutMS: 10000,
+        // Atlas URIs without a database otherwise select the shared `test` database.
+        dbName:
+          process.env.NODE_ENV === 'production'
+            ? process.env.MONGODB_DB_NAME || 'learnjp'
+            : undefined,
+      }),
+    ],
     controllers: [
       AuthController,
       GameController,
