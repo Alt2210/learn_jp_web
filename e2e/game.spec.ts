@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import { initialSchool } from '@learnjp/shared';
 test.use({ hasTouch: true });
-test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) => {
+test('campus renders at desktop and phone sizes', async ({ page }) => {
   const school = initialSchool('visual', 'visual', {
     principalName: 'Hiệu trưởng',
     schoolName: 'Học viện Sakura',
@@ -44,7 +44,7 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
       },
     });
   });
-  await fs.mkdir('.local/parity', { recursive: true });
+  await fs.mkdir('.local/qa', { recursive: true });
   for (const [width, height] of [
     [320, 568],
     [390, 844],
@@ -56,7 +56,7 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
     await expect(page.locator('.f-world-canvas canvas')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: '.local/parity/fixture-' + width + '.png' });
+    await page.screenshot({ path: '.local/qa/fixture-' + width + '.png' });
     expect(
       await page
         .locator('.f-world-canvas canvas')
@@ -136,29 +136,29 @@ test('same Flutter campus fixture at desktop and phone sizes', async ({ page }) 
     }
   }
 });
-test('Flutter flow: register, campus, sequential lesson, immediate study, mobile games', async ({
+test('Learning flow: register, campus, sequential lesson, immediate study, mobile games', async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await fs.mkdir('.local/parity', { recursive: true });
+  await fs.mkdir('.local/qa', { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'JP School', exact: true })).toBeVisible();
-  await page.screenshot({ path: '.local/parity/login-1366.png' });
+  await page.screenshot({ path: '.local/qa/login-1366.png' });
   await page.getByRole('button', { name: 'Chưa có tài khoản? TẠO MỚI' }).click();
   await page.getByLabel('Tên hiệu trưởng').fill('Trinh');
   await page.getByLabel('Tên ngôi trường của bạn').fill('Sakura');
-  await page.getByLabel('Email', { exact: true }).fill('parity-' + Date.now() + '@example.test');
+  await page.getByLabel('Email', { exact: true }).fill('journey-' + Date.now() + '@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('123456');
   await page.getByRole('button', { name: 'Nhận nhiệm vụ hiệu trưởng' }).click();
   await page.getByRole('button', { name: 'Bắt đầu câu chuyện' }).click();
   await expect(page.locator('.f-world-canvas canvas')).toBeVisible();
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: '.local/parity/campus-1366.png' });
+  await page.screenshot({ path: '.local/qa/campus-1366.png' });
   await page.getByRole('button', { name: 'Bài học', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hành trình học tập' })).toBeVisible();
-  await page.screenshot({ path: '.local/parity/learning-1366.png' });
+  await page.screenshot({ path: '.local/qa/learning-1366.png' });
   await page.getByRole('button', { name: /JLPT N5 Từ bảng/ }).click();
   await expect(page.locator('.f-lesson-node').nth(1)).toBeDisabled();
   await page.locator('.f-lesson-node').first().click();
@@ -185,14 +185,14 @@ test('Flutter flow: register, campus, sequential lesson, immediate study, mobile
   await expect(page.locator('.f-daily')).toContainText('4/10');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: '.local/parity/campus-390.png' });
+  await page.screenshot({ path: '.local/qa/campus-390.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Minigame', exact: true }).click();
-  await page.screenshot({ path: '.local/parity/minigames-390.png' });
+  await page.screenshot({ path: '.local/qa/minigames-390.png' });
   await page.getByRole('button', { name: /Giờ Trực Nhật/ }).click();
   await page.getByRole('button', { name: 'MÀN 1: DỄ', exact: true }).click();
   await expect(page.locator('.f-word-pool .f-word').first()).toBeVisible();
-  await page.screenshot({ path: '.local/parity/arrange-390.png' });
+  await page.screenshot({ path: '.local/qa/arrange-390.png' });
   await page.getByRole('button', { name: 'Quay lại' }).click();
   await expect(page.getByRole('dialog', { name: 'TẠM DỪNG' })).toBeVisible();
   await page.getByRole('button', { name: 'THOÁT', exact: true }).click();

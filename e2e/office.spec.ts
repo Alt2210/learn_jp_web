@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 test.use({ actionTimeout: 15000 });
 
-test('journal, profile, settings, report and exam retain Flutter navigation', async ({ page }) => {
+test('journal, profile, settings, report and exam support account and learning navigation', async ({
+  page,
+}) => {
   test.setTimeout(120000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -22,27 +24,27 @@ test('journal, profile, settings, report and exam retain Flutter navigation', as
     headers: { 'x-csrf-token': auth.csrf },
     data: {},
   });
-  await fs.mkdir('.local/parity', { recursive: true });
+  await fs.mkdir('.local/qa', { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Nhiệm vụ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sổ nhiệm vụ', exact: true })).toBeVisible();
   for (const tab of ['Dự án', 'Mở rộng', 'Trường']) {
     await page.locator('.f-journal nav').getByRole('button', { name: tab, exact: true }).click();
-    await page.screenshot({ path: '.local/parity/journal-' + tab.length + '-390.png' });
+    await page.screenshot({ path: '.local/qa/journal-' + tab.length + '-390.png' });
   }
   await page.getByRole('button', { name: 'Đóng sổ', exact: true }).click();
   await page.locator('.f-identity').click();
   await page.getByRole('button', { name: 'Hồ sơ trường', exact: true }).click();
   await expect(page.getByLabel('Tên ngôi trường của bạn')).toHaveValue('Sakura QA');
   await page.getByLabel('Tên ngôi trường của bạn').fill('Sakura Updated');
-  await page.screenshot({ path: '.local/parity/profile-390.png' });
+  await page.screenshot({ path: '.local/qa/profile-390.png' });
   await page.getByRole('button', { name: 'Lưu hồ sơ trường', exact: true }).click();
   await expect(page.locator('.f-dock')).toBeVisible();
   await page.locator('.f-identity').click();
   await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByLabel('Giọng đọc tiếng Nhật').uncheck();
-  await page.screenshot({ path: '.local/parity/settings-390.png' });
+  await page.screenshot({ path: '.local/qa/settings-390.png' });
   await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await page.getByRole('button', { name: 'Học vụ', exact: true }).click();
   for (const tab of ['NĂNG LỰC', 'LỊCH SỬ', 'ÔN TẬP', 'MỤC TIÊU']) {
@@ -51,7 +53,7 @@ test('journal, profile, settings, report and exam retain Flutter navigation', as
       true,
     );
   }
-  await page.screenshot({ path: '.local/parity/report-goals-390.png' });
+  await page.screenshot({ path: '.local/qa/report-goals-390.png' });
   await page.getByRole('button', { name: 'LÀM BÀI THI THỬ JLPT N5', exact: true }).click();
   await expect(page.getByText('Câu 1/25', { exact: false })).toBeVisible();
   await page.getByRole('radio').nth(0).check();
@@ -66,7 +68,7 @@ test('journal, profile, settings, report and exam retain Flutter navigation', as
   await expect(page.getByRole('radio').first()).not.toBeChecked();
   await page.getByRole('button', { name: 'Câu tiếp', exact: true }).click();
   await expect(page.getByText('Câu 3/25', { exact: false })).toBeVisible();
-  await page.screenshot({ path: '.local/parity/exam-390.png' });
+  await page.screenshot({ path: '.local/qa/exam-390.png' });
   await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await page.getByRole('button', { name: 'LÀM BÀI THI THỬ JLPT N5', exact: true }).click();
   await expect(page.getByText('Câu 3/25', { exact: false })).toBeVisible();
@@ -88,7 +90,7 @@ test('journal, profile, settings, report and exam retain Flutter navigation', as
     mimeType: 'text/plain',
     buffer: Buffer.from('Local test attachment'),
   });
-  await page.screenshot({ path: '.local/parity/support-390.png' });
+  await page.screenshot({ path: '.local/qa/support-390.png' });
   await page.getByRole('button', { name: 'GỬI YÊU CẦU', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Đã gửi yêu cầu hỗ trợ thành công.');
   await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
@@ -101,7 +103,7 @@ test('journal, profile, settings, report and exam retain Flutter navigation', as
   await page.getByRole('button', { name: 'Xây dựng và trang trí', exact: true }).click();
   await page.getByRole('button', { name: /Bồn hoa/ }).click();
   await expect(page.locator('.f-placement-instruction')).toContainText('Chạm ô đất để chọn chỗ');
-  await page.screenshot({ path: '.local/parity/placement-390.png' });
+  await page.screenshot({ path: '.local/qa/placement-390.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Đổi hướng', exact: true }).click();
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();

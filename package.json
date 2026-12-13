@@ -17,8 +17,7 @@
     "lint": "npm run typecheck && npm run format:check",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "admin": "tsx scripts/grant-admin.ts",
-    "import:legacy": "tsx scripts/import-legacy.ts"
+    "admin": "tsx scripts/grant-admin.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

@@ -1,8 +1,8 @@
 # Learn JP Web
 
-Bản chuyển đổi cục bộ từ `C:\GR1\learn_jp` sang TypeScript, React, Phaser, NestJS và MongoDB. Mã nguồn nằm độc lập trong thư mục này; không cần Flutter hoặc Firebase để chạy bản mới.
+Ứng dụng học tiếng Nhật kết hợp xây dựng trường học, phát triển bằng TypeScript trong npm workspaces. Frontend dùng React, Vite và Phaser; backend dùng NestJS và MongoDB replica set.
 
-Giao diện React trong `apps/web/src/flutter/` tái hiện campus, phòng chơi và màn hình của bản Flutter gốc. Phaser vẽ campus và các hoạt động thời gian thực. [Phạm vi đối chiếu với Flutter](docs/VERIFICATION.md).
+Frontend nằm trong `apps/web`, API trong `apps/api`, và luật nghiệp vụ dùng chung trong `packages/shared`. Xem [kiến trúc](docs/ARCHITECTURE.md), [hướng dẫn triển khai](docs/DEPLOYMENT.md) và [phạm vi kiểm thử](docs/VERIFICATION.md).
 
 ## Chạy trên Windows
 
@@ -37,13 +37,13 @@ docker compose -f infra/compose.yaml up -d
 npm.cmd run dev
 ```
 
-## Các chức năng đã chuyển
+## Chức năng
 
 - Tài khoản email/mật khẩu: đăng ký, đăng nhập, đăng xuất, đổi mật khẩu, liên kết đặt lại mật khẩu; cookie HttpOnly và CSRF.
 - Campus Phaser isometric 24 × 24 ô; kéo/zoom/bản đồ nhỏ; mở đất, đặt/di chuyển/đổi hướng, nâng cấp công trình và trang trí.
 - Luật vàng/gỗ/tri thức/XP/sao, quà cấp trường, nhiệm vụ ngày, kế hoạch khai giảng; dự án 5 mốc đón Aki, Ren, Hana.
-- **35 câu hỏi mẫu, 5 chặng và 10 bài N5** trích xuất từ Dart, giữ ID/nội dung; seed MongoDB không ghi đè nội dung đã chỉnh sửa.
-- 10 minigame theo các phòng chơi Flutter: vượt rào, hứng từ, xếp câu, chia động từ, tìm/viết Kanji, phát thanh, chép chính tả, hội thoại và đọc hiểu; giữ HP, ngưỡng đạt và thời gian chuyển câu theo nguồn.
+- **35 câu hỏi mẫu, 5 chặng và 10 bài N5**; seed MongoDB không ghi đè nội dung đã chỉnh sửa.
+- 10 minigame: vượt rào, hứng từ, xếp câu, chia động từ, tìm/viết Kanji, phát thanh, chép chính tả, hội thoại và đọc hiểu; cấu hình HP, ngưỡng đạt và thời gian chuyển câu dùng chung giữa web và API.
 - Ôn câu sai/đến hạn, thẻ ôn với bốn mức đánh giá; thi thử 25 câu/25 phút, sửa đáp án, bỏ qua, khôi phục phiên thi; báo cáo kỹ năng, lịch sử và mục tiêu.
 - Ticket với tối đa 5 tệp, mỗi tệp 10 MiB; quyền tải tệp riêng tư; phản hồi admin có phiên bản và trạng thái đã đọc.
 - Quản trị với ba thẻ câu hỏi, hỗ trợ và lộ trình N5; biểu mẫu câu hỏi/bài học.
@@ -85,7 +85,7 @@ Tải lại trang để thấy mục Quản trị. Không có API cho phép clie
 - Đặt `SMTP_*` và `MAIL_FROM` để gửi email thật. Production cần SMTP hoạt động.
 - Nếu cấu hình `S3_BUCKET` và các biến S3, upload dùng object storage. Khi chưa cấu hình, tệp riêng tư được lưu tại `.local/uploads`, chỉ tải qua API có xác thực. Local storage cần volume bền khi triển khai.
 - TTS dùng Web Speech với ngôn ngữ `ja-JP`; giọng đọc phụ thuộc trình duyệt và hệ điều hành. Cần kiểm tra thiết bị có giọng Nhật phù hợp. Các câu hỏi mẫu nguồn chưa có tệp audio thu sẵn.
-- Chấm Kanji kế thừa thuật toán so khớp hình dạng gần đúng, không nhận dạng thứ tự nét.
+- Chấm Kanji dùng thuật toán so khớp hình dạng gần đúng, không nhận dạng thứ tự nét.
 
 ## Kiểm tra và build
 
@@ -105,7 +105,7 @@ Lệnh `lint` chạy TypeScript strict, kiểm tra biến/import chưa dùng và
 npm.cmd run test:e2e
 ```
 
-Ảnh QA và biên bản test nằm trong `.local/parity`, `test-results` (không đưa vào Git); ảnh Flutter đối chiếu ở `reference/flutter/screens`. Suite kiểm tra luồng học và reload trên desktop/mobile, API thật, chống lặp/ghi đồng thời, cách ly tài khoản, ticket riêng tư và toàn bộ 5 mốc đón lớp mà không cấp tài nguyên thử nghiệm.
+Ảnh QA và biên bản test nằm trong `.local/qa`, `test-results` (không đưa vào Git). Suite kiểm tra luồng học và reload trên desktop/mobile, API thật, chống lặp/ghi đồng thời, cách ly tài khoản, ticket riêng tư và toàn bộ 5 mốc đón lớp mà không cấp tài nguyên thử nghiệm.
 
 Build xuất `apps/web/dist`, `apps/api/dist`, `packages/shared/dist`. Khi triển khai, phục vụ static web và proxy `/api` đến Node.js API; đặt `NODE_ENV=production`, `WEB_ORIGIN` theo origin thực, `MONGODB_URI` replica set, HTTPS và volume/object storage. API có thể đặt `HOST=0.0.0.0` khi chạy container. Không public cổng MongoDB ra internet. Các chỉ tiêu tải và khả dụng của SRS cần đo trên hạ tầng triển khai riêng.
 
@@ -114,34 +114,32 @@ Build xuất `apps/web/dist`, `apps/api/dist`, `packages/shared/dist`. Khi tri�
 ```text
 apps/
   web/src/
-    main.tsx              Điểm khởi chạy React
-    flutter/              Campus, phòng chơi, component và CSS đối chiếu bản gốc
-      screens/            Đăng nhập, mật khẩu, học tập, học vụ và báo cáo
-    api/request.ts        Gọi HTTP, gửi cookie/CSRF, giải mã phản hồi và lỗi
-    state/app-store.ts    Phiên đăng nhập, tiến độ, thao tác chờ và đồng bộ
-    storage/drafts.ts     Snapshot và bản nháp IndexedDB theo tài khoản
+    main.tsx              Khởi chạy React và nạp stylesheet
+    app/                  App shell và điều hướng
+    pages/                Trang đăng nhập, học tập, học vụ, xếp hạng và báo cáo
+    features/             Campus, minigame, tài khoản, học tập, hỗ trợ, quản trị
+    components/           Nút, hộp thoại, biểu tượng và nhân vật dùng chung
+    styles/, lib/         CSS và tiện ích trình duyệt
+    api/, state/, storage/ HTTP, trạng thái ứng dụng và IndexedDB
   api/src/
-    app.ts                Khởi tạo NestJS, middleware và seed nội dung
-    controllers/          Auth, game, support, admin, health và validation ID
-    config/               Cấu hình origin cho CORS và email khôi phục
-    auth.ts, game.ts      Xác thực, phiên chơi và chấm bài
-    database.ts, files.ts Truy cập MongoDB, transaction và tệp đính kèm
+    app.ts, main.ts       Khởi tạo NestJS, middleware và kết nối database
+    controllers/          Route, kiểm tra đầu vào và phân quyền
+    ranked/               Ghép trận, câu hỏi và chấm điểm xếp hạng
+    auth.ts, game.ts      Phiên đăng nhập và nghiệp vụ trò chơi
+    database.ts, files.ts MongoDB, transaction và tệp đính kèm
 packages/shared/src/
-  index.ts                Các export công khai của @learnjp/shared
-  models.ts               Kiểu dữ liệu
-  school-catalog.ts       Danh mục công trình, hoạt động và các mốc
-  school.ts, rewards.ts   Trạng thái trường, nhiệm vụ và phần thưởng
-  validation.ts           Schema Zod cho tài khoản và thao tác trường
-  data/                   Nội dung và dữ liệu tham chiếu
-scripts/                  Công cụ vận hành, migration và đối chiếu Flutter
+  models.ts, validation.ts Kiểu dữ liệu và schema Zod
+  school-catalog.ts        Danh mục công trình và hoạt động
+  school.ts, rewards.ts    Trạng thái trường, nhiệm vụ và phần thưởng
+  learning.ts, review.ts   Nội dung học, thi thử và lịch ôn bài
+  campus.ts, activities.ts Hình học campus, đường đi và cấu hình minigame
+  seeded-random.ts         Sinh số ngẫu nhiên có seed cho đồ họa
+  data/                   Câu hỏi, lộ trình, động từ và mặt nạ Kanji
+scripts/                  Công cụ database, quản trị và tạo audio
 tests/, e2e/              Vitest và Playwright
-infra/, docs/, reference/ Docker Compose, tài liệu và ảnh đối chiếu
+infra/, docs/             Docker Compose và tài liệu vận hành
 ```
 
 Quy ước phát triển và cách chọn vị trí cho mã mới nằm trong [AGENTS.md](AGENTS.md).
 
-## Dữ liệu của bản Flutter
-
-Ứng dụng mới dùng database độc lập. **Chưa chuyển tài khoản/dữ liệu Firebase production**, chưa đọc credential và chưa triển khai thay bản cũ. Xem [hướng dẫn chuyển dữ liệu](docs/MIGRATION.md) trước khi nhập dữ liệu thật. Mã nguồn gốc tại `C:\GR1\learn_jp` được giữ nguyên.
-
-Xem [tình trạng kiểm chứng](docs/VERIFICATION.md) để phân biệt chức năng đã chạy kiểm tra với hạng mục vận hành cần cấu hình/đo thêm.
+Xem [phạm vi kiểm thử](docs/VERIFICATION.md) để biết cách kiểm tra chức năng và các cấu hình vận hành còn cần bổ sung.

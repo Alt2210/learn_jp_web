@@ -2,11 +2,11 @@
 
 ## Cấu trúc và trách nhiệm
 
-- Bắt đầu từ `apps/web/src/main.tsx` khi lần theo giao diện. `flutter/FlutterApp.tsx` quản lý campus và ngăn xếp màn hình. Giữ campus được mount khi mở phòng con để bảo toàn camera. Màn hình dạng trang nằm trong `flutter/screens/`. Component trực quan dùng chung nằm trong `flutter/ui.tsx`.
+- Bắt đầu từ `apps/web/src/main.tsx` khi lần theo giao diện. `app/App.tsx` quản lý campus và ngăn xếp màn hình. Giữ campus được mount khi mở phòng con để bảo toàn camera. Màn hình dạng trang nằm trong `pages/`. Component trực quan dùng chung nằm trong `components/ui.tsx`.
 - Đặt state cục bộ của biểu mẫu và hiệu ứng trong component sở hữu chúng. Phiên đăng nhập, trạng thái trường và thao tác đang đồng bộ thuộc `state/app-store.ts`. Dùng `api/request.ts` cho HTTP và `storage/drafts.ts` cho IndexedDB. `apps/web/src/api.ts` là điểm import chung cho giao diện.
 - Chọn controller trong `apps/api/src/controllers/` theo nhóm route. Controller kiểm tra đầu vào, quyền và chuyển việc xử lý cho service. Đặt logic phiên chơi, chấm bài trong `game.ts`, xác thực trong `auth.ts` và lưu trữ tệp trong `files.ts`. Khởi tạo middleware ở `app.ts`.
 - Khi web và API cùng cần một luật hoặc kiểu dữ liệu, đặt nó trong `packages/shared/src/` và xuất qua `index.ts`. Trong package này, import trực tiếp từ mô-đun định nghĩa để tránh vòng phụ thuộc. Tách dữ liệu danh mục, schema và luật thay đổi trạng thái theo các tệp hiện có.
-- Giữ nội dung học và dữ liệu đối chiếu ở `packages/shared/src/data/`. Khi cập nhật nội dung nguồn, kiểm tra công cụ trong `scripts/`, fixture và tài liệu đối chiếu liên quan.
+- Giữ nội dung học và cấu hình hoạt động ở `packages/shared/src/data/`. Khi cập nhật nội dung học, kiểm tra schema, fixture và cơ chế seed để không ghi đè nội dung quản trị viên đã sửa.
 
 ## Quy ước viết mã
 
@@ -23,6 +23,6 @@
 ## Kiểm tra
 
 1. Từ thư mục gốc, chạy `npm.cmd run lint` để kiểm tra kiểu, import chưa dùng và định dạng. Type-check dựng khai báo của shared trước khi kiểm tra các workspace phụ thuộc.
-2. Khởi động MongoDB replica set bằng `npm.cmd run db:local` hoặc Docker Compose. Chạy `npm.cmd test` cho domain, API, đồng bộ, migration và đối chiếu Flutter.
-3. Khi thay đổi giao diện hoặc luồng người dùng, chạy web/API với database thử nghiệm rồi chạy `npm.cmd run test:e2e`. Xem README để chọn trình duyệt. Đối chiếu với `reference/flutter/screens/` khi sửa bố cục.
+2. Khởi động MongoDB replica set bằng `npm.cmd run db:local` hoặc Docker Compose. Chạy `npm.cmd test` cho domain, API, đồng bộ, lịch ôn bài và xếp hạng.
+3. Khi thay đổi giao diện hoặc luồng người dùng, chạy web/API với database thử nghiệm rồi chạy `npm.cmd run test:e2e`. Xem README để chọn trình duyệt. Kiểm tra campus ở kích thước desktop và điện thoại khi sửa bố cục.
 4. Chạy `npm.cmd run build` để kiểm tra đầu ra production của shared, API và web.

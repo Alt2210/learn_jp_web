@@ -648,7 +648,7 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(record.readVersion).toBe(record.responseVersion);
     await db.users.updateOne({ _id: userId }, { $set: { role: 'player' } });
   });
-  it('Flutter parity: lesson unlock and the 75% completion threshold', async () => {
+  it('Game rules: lesson unlock and the 75% completion threshold', async () => {
     const catalog = await db.catalogs.findById('n5').lean(),
       lessons = catalog.units.flatMap((u: any) => u.lessons);
     expect(
@@ -673,7 +673,7 @@ describe('NestJS với MongoDB replica set thực', () => {
     ).toBe(400);
     expect((await db.school(userId)).lessons).not.toContain(lessons[1].id);
   });
-  it('Flutter parity: choice verbs, six Kanji lockers, and no repeated arrange question before exhaustion', async () => {
+  it('Game rules: choice verbs, six Kanji lockers, and no repeated arrange question before exhaustion', async () => {
     const verb = (await write('/sessions', { activity: 'verb', level: 1 })).body;
     expect(verb.question.type).toBe('choice');
     expect(verb.question.options).toHaveLength(4);
@@ -691,7 +691,7 @@ describe('NestJS với MongoDB replica set thực', () => {
       Math.min(unique, 8),
     );
   });
-  it('Flutter parity: dictation allows one Unicode edit; mistakes are due immediately and reading costs 15 HP', async () => {
+  it('Game rules: dictation allows one Unicode edit; mistakes are due immediately and reading costs 15 HP', async () => {
     let game = (await write('/sessions', { activity: 'dictation', level: 1 })).body;
     const doc = await db.games.findById(game.id).lean(),
       expected = String(doc.questions[0].answer);
@@ -719,7 +719,7 @@ describe('NestJS với MongoDB replica set thực', () => {
       (await write('/sessions/' + game.id + '/answer', { index: 0, answer: -1 })).body.hp,
     ).toBe(85);
   });
-  it('Flutter parity: exams allow revisions, skipping and early submission, then record all 25 cards only once', async () => {
+  it('Game rules: exams allow revisions, skipping and early submission, then record all 25 cards only once', async () => {
     const game = (await write('/sessions', { activity: 'exam', level: 1 })).body;
     await write('/sessions/' + game.id + '/answer', { index: 0, answer: 1 });
     const revision = await write('/sessions/' + game.id + '/answer', { index: 0, answer: 0 });

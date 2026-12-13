@@ -1,6 +1,6 @@
 # Dart seeded random number generator
 
-`packages/shared/src/dart-random.ts` ports the seeded Random implementation from the locally installed Dart SDK, `lib/_internal/vm/lib/math_patch.dart`.
+`packages/shared/src/seeded-random.ts` ports the seeded Random implementation from the locally installed Dart SDK, `lib/_internal/vm/lib/math_patch.dart`.
 
 Copyright 2012, the Dart project authors. All rights reserved.
 

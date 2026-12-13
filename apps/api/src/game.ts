@@ -15,8 +15,8 @@ import {
   recordAnswerAt,
   buildMockExam,
   answerForQuestion,
-  FLUTTER_VERBS,
-  FLUTTER_KANJI_MASKS,
+  VERB_BANK,
+  KANJI_MASKS,
   finishReward,
   grant,
   dayKey,
@@ -169,7 +169,7 @@ export function gradeDrawing(answer: unknown, kanji: string) {
     return Array.from({ length: edge * edge }, (_, i) => data[i * 4] < 100);
   };
   const user = make(false),
-    ref = (FLUTTER_KANJI_MASKS as Record<string, number[]>)[kanji]?.map(Boolean) || make(true);
+    ref = (KANJI_MASKS as Record<string, number[]>)[kanji]?.map(Boolean) || make(true);
   if (!user || !ref) return false;
   const count = (a: boolean[]) => a.filter(Boolean).length;
   const coverage = (a: boolean[], b: boolean[]) => {
@@ -307,7 +307,7 @@ export class GameService {
       } else if (['verb', 'locker'].includes(activity))
         pool = all.filter((q) => typeMap[activity].includes(q.type));
       if (activity === 'verb') {
-        const builtIn = (v: (typeof FLUTTER_VERBS)[number], i: number): Question => ({
+        const builtIn = (v: (typeof VERB_BANK)[number], i: number): Question => ({
           id: 'verb.' + i,
           type: 'verbConjugation',
           text: v.meaning,
@@ -321,10 +321,10 @@ export class GameService {
         pool =
           pool.length >= 4
             ? pool.map((q) => {
-                const i = FLUTTER_VERBS.findIndex((v) => v.meaning === q.text);
-                return i >= 0 ? builtIn(FLUTTER_VERBS[i], i) : q;
+                const i = VERB_BANK.findIndex((v) => v.meaning === q.text);
+                return i >= 0 ? builtIn(VERB_BANK[i], i) : q;
               })
-            : FLUTTER_VERBS.map(builtIn);
+            : VERB_BANK.map(builtIn);
       }
 
       if (!pool.length && activity !== 'review')

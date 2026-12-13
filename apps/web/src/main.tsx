@@ -1,9 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './flutter/FlutterApp';
-import './flutter/flutter.css';
-import './flutter/activities.css';
-import './flutter/parity.css';
+import App from './app/App';
+import './styles/base.css';
+import './styles/activities.css';
+import './styles/layout.css';
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

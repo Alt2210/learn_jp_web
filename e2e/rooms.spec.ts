@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
-test('all ten Flutter activities open and return through the pause flow', async ({ page }) => {
+test('all ten learning activities open and return through the pause flow', async ({ page }) => {
   test.setTimeout(180000);
-  await fs.mkdir('.local/parity', { recursive: true });
+  await fs.mkdir('.local/qa', { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const response = await page.request.post('/api/auth/register', {
@@ -45,7 +45,7 @@ test('all ten Flutter activities open and return through the pause flow', async 
       await expect(page.getByText('Đang tải câu hỏi…')).not.toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(250);
-      await page.screenshot({ path: '.local/parity/' + id + '-' + width + '.png' });
+      await page.screenshot({ path: '.local/qa/' + id + '-' + width + '.png' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

@@ -15,7 +15,7 @@ const fresh = () =>
     entryLevel: 'new',
     dailyGoal: 10,
   });
-describe('Luật chuyển từ Dart', () => {
+describe('Luật học tập và phát triển trường', () => {
   it('giữ lưới mở ban đầu và ngăn chồng footprint', () => {
     const s = fresh();
     expect(s.plots).toEqual([4]);
