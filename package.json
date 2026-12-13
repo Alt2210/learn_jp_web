@@ -10,6 +10,8 @@
     "dev": "npm run build -w @learnjp/shared && concurrently -k -n api,web \"npm run dev -w @learnjp/api\" \"npm run dev -w @learnjp/web\"",
     "db:local": "node scripts/mongo-local.mjs",
     "build": "npm run build -w @learnjp/shared && npm run build -w @learnjp/api && npm run build -w @learnjp/web",
+    "build:api": "npm run build -w @learnjp/shared && npm run build -w @learnjp/api",
+    "build:web": "npm run build -w @learnjp/shared && npm run build -w @learnjp/web",
     "typecheck": "npm run build -w @learnjp/shared && npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "format:check": "prettier --check \"{apps,packages,tests,e2e,scripts}/**/*.{ts,tsx,css,mjs,cjs}\" \"*.{ts,mts,json}\" \"{apps,packages}/*/{package,tsconfig}.json\"",
     "lint": "npm run typecheck && npm run format:check",

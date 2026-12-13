@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+.local
+.cache
+reference
+test-results
+playwright-report
+coverage
