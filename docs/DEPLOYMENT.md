@@ -31,9 +31,10 @@ Nếu tên dịch vụ đã bị dùng, chọn tên khác và lấy URL thực s
 
 ## Vercel
 
-Import cùng repo, chọn root chứa `vercel.mjs`, Node.js 22.x.
-Đặt `API_ORIGIN=https://<tên-dịch-vụ-thực>.onrender.com` trước khi deploy,
-không thêm `/api`. Cấu hình tự build frontend và proxy API cùng origin để cookie
+Import cùng repo, chọn root chứa `vercel.json`, Node.js 22.x.
+Proxy API đã trỏ tới dịch vụ Render `https://learn-jp.onrender.com`.
+Nếu đổi dịch vụ backend, cập nhật destination của rewrite `/api` trong `vercel.json`.
+Không cần biến `API_ORIGIN`. Cấu hình tự build frontend và proxy API cùng origin để cookie
 HttpOnly và CSRF tiếp tục hoạt động. Không đặt secret database/S3/SMTP trên Vercel.
 Sau khi biết URL Vercel, cập nhật `WEB_ORIGIN` trên Render rồi kiểm tra lại.
 
@@ -50,7 +51,7 @@ Render Free có thể ngủ sau 15 phút không hoạt động; lần truy cập
 chờ khởi động lại. Không coi bản build local thành công là nghiệm thu online.
 
 Tài liệu nhà cung cấp:
-- https://vercel.com/docs/project-configuration/vercel-ts
+- https://vercel.com/docs/project-configuration/vercel-json
 - https://render.com/docs/blueprint-spec
 - https://render.com/docs/free
 - https://render.com/articles/can-i-send-email-over-smtp-from-render
