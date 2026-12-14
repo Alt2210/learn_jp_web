@@ -762,8 +762,10 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(first.status, first.text).toBe(201);
     expect(first.body.text).toMatch(/^Giải thích/);
     const prompt = generate.mock.calls[0][0];
-    expect(prompt).toContain('Đáp án đúng: ' + q.public.options[q.answer]);
-    expect(prompt).toContain('Người học trả lời: ' + q.public.options[wrong]);
+    expect(prompt).toContain('<dap_an_dung>' + q.public.options[q.answer] + '</dap_an_dung>');
+    expect(prompt).toContain(
+      '<nguoi_hoc_tra_loi>' + q.public.options[wrong] + '</nguoi_hoc_tra_loi>',
+    );
     expect((await explain(0)).body).toEqual(first.body);
     expect(generate).toHaveBeenCalledTimes(1);
     expect((await explain(0, other, otherCsrf)).status).toBe(404);
