@@ -68,6 +68,11 @@ export function objectRect(p: Placement, width: number, height: number) {
     height: h,
   };
 }
+export function clampCameraOffset(offset: number, viewportSize: number, mapSize: number) {
+  const space = viewportSize - mapSize;
+  return space >= 0 ? space / 2 : Math.max(space, Math.min(0, offset));
+}
+
 export function focusCamera(
   viewport: { width: number; height: number },
   world: { width: number; height: number },
@@ -77,13 +82,11 @@ export function focusCamera(
 ) {
   const p = project(x, y, world.width, world.height);
   return {
-    x: Math.max(
-      viewport.width - world.width * scale,
-      Math.min(0, viewport.width / 2 - p.x * scale),
-    ),
-    y: Math.max(
-      viewport.height - world.height * scale,
-      Math.min(0, viewport.height * 0.46 - p.y * scale),
+    x: clampCameraOffset(viewport.width / 2 - p.x * scale, viewport.width, world.width * scale),
+    y: clampCameraOffset(
+      viewport.height * 0.46 - p.y * scale,
+      viewport.height,
+      world.height * scale,
     ),
     scale,
   };

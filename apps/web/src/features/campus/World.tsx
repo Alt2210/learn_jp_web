@@ -4,6 +4,7 @@ import {
   project,
   unproject,
   focusCamera,
+  clampCameraOffset,
   objectRect,
   footprint,
   CampusWalkGrid,
@@ -44,6 +45,13 @@ type Props = {
     }
   | { readOnly: true; draft: null; movingId?: never }
 );
+function overviewScale(
+  viewport: { width: number; height: number },
+  world: { width: number; height: number },
+) {
+  return Math.min((viewport.width * 0.92) / world.width, (viewport.height * 0.8) / world.height);
+}
+
 export default function World(props: Props) {
   const host = useRef<HTMLDivElement>(null),
     latest = useRef(props);
@@ -137,13 +145,9 @@ export default function World(props: Props) {
               const [a, b] = [...this.touches.values()],
                 x = (a.x + b.x) / 2,
                 y = (a.y + b.y) / 2;
-              this.camera.scale = Math.max(
-                1,
-                Math.min(
-                  3,
-                  (this.pinch.scale * Math.hypot(a.x - b.x, a.y - b.y)) /
-                    Math.max(1, this.pinch.distance),
-                ),
+              this.camera.scale = this.clampScale(
+                (this.pinch.scale * Math.hypot(a.x - b.x, a.y - b.y)) /
+                  Math.max(1, this.pinch.distance),
               );
               this.camera.x = x - this.pinch.x * this.camera.scale;
               this.camera.y = y - this.pinch.y * this.camera.scale;
@@ -259,6 +263,9 @@ export default function World(props: Props) {
             this.world,
             p ? p.x + f!.width / 2 : (id % 3) * 8 + 4,
             p ? p.y + f!.height / 2 : Math.floor(id / 3) * 8 + 4,
+            this.scale.width < 768 || this.scale.height < 500
+              ? Math.min(1, overviewScale(this.scale, this.world) * 1.25)
+              : 1,
           );
           this.sync();
         }
@@ -270,14 +277,19 @@ export default function World(props: Props) {
             camera: { ...this.camera },
           });
         }
+        clampScale(scale: number) {
+          return Math.max(overviewScale(this.scale, this.world), Math.min(3, scale));
+        }
         clamp() {
-          this.camera.x = Math.max(
-            this.scale.width - this.world.width * this.camera.scale,
-            Math.min(0, this.camera.x),
+          this.camera.x = clampCameraOffset(
+            this.camera.x,
+            this.scale.width,
+            this.world.width * this.camera.scale,
           );
-          this.camera.y = Math.max(
-            this.scale.height - this.world.height * this.camera.scale,
-            Math.min(0, this.camera.y),
+          this.camera.y = clampCameraOffset(
+            this.camera.y,
+            this.scale.height,
+            this.world.height * this.camera.scale,
           );
         }
         zoom(factor: number) {
@@ -286,7 +298,7 @@ export default function World(props: Props) {
               x: (w / 2 - this.camera.x) / this.camera.scale,
               y: (h / 2 - this.camera.y) / this.camera.scale,
             };
-          this.camera.scale = Math.max(1, Math.min(3, this.camera.scale * factor));
+          this.camera.scale = this.clampScale(this.camera.scale * factor);
           this.camera.x = w / 2 - p.x * this.camera.scale;
           this.camera.y = h / 2 - p.y * this.camera.scale;
           this.clamp();
@@ -496,12 +508,15 @@ export default function World(props: Props) {
     };
   }, []);
   const { camera, world } = geometry;
+  const compactOverview =
+    (geometry.width < 768 || geometry.height < 500) &&
+    camera.scale <= overviewScale(geometry, world);
   const xy = (x: number, y: number) => ({
     left: x * camera.scale + camera.x,
     top: y * camera.scale + camera.y,
   });
   return (
-    <div className="f-world">
+    <div className={compactOverview ? 'f-world f-world-overview' : 'f-world'}>
       <div className="f-world-canvas" ref={host} />
       {geometry.width >= 1000 && geometry.height >= 500 && (
         <MiniMap
@@ -599,11 +614,15 @@ function MiniMap({
       y = (-camera.y / camera.scale / world.height) * 92,
       w = (viewport.width / camera.scale / world.width) * 140,
       h = (viewport.height / camera.scale / world.height) * 92;
+    const left = Math.max(1, x),
+      top = Math.max(1, y),
+      right = Math.min(139, x + w),
+      bottom = Math.min(91, y + h);
     c.fillStyle = '#427b6122';
-    c.fillRect(x, y, w, h);
+    c.fillRect(left, top, right - left, bottom - top);
     c.strokeStyle = '#fff8d9';
     c.lineWidth = 2;
-    c.strokeRect(x, y, w, h);
+    c.strokeRect(left, top, right - left, bottom - top);
   }, [school, camera, world, viewport]);
   return (
     <canvas

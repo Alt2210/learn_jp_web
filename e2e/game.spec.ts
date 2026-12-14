@@ -70,16 +70,16 @@ test('campus renders at desktop and phone sizes', async ({ page }) => {
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [
-          { x: 120, y: 450, id: 1 },
-          { x: 270, y: 450, id: 2 },
+          { x: 120, y: 600, id: 1 },
+          { x: 270, y: 600, id: 2 },
         ],
       });
       await page.waitForTimeout(40);
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
         touchPoints: [
-          { x: 70, y: 450, id: 1 },
-          { x: 320, y: 450, id: 2 },
+          { x: 70, y: 600, id: 1 },
+          { x: 320, y: 600, id: 2 },
         ],
       });
       await page.waitForTimeout(40);
@@ -90,6 +90,26 @@ test('campus renders at desktop and phone sizes', async ({ page }) => {
         )
         .toBe(true);
       await cdp.detach();
+    }
+    if (width <= 390) {
+      const zoomOut = page.getByTitle('Thu nhỏ', { exact: true });
+      for (let i = 0; i < 8; i++) await zoomOut.tap();
+      const plotAnchors = await page.locator('.f-plot-label').evaluateAll((labels) =>
+        labels.map((label) => {
+          const { left, width, top } = label.getBoundingClientRect();
+          return { x: left + width / 2, y: top };
+        }),
+      );
+      expect(plotAnchors).toHaveLength(6);
+      const left = Math.min(...plotAnchors.map(({ x }) => x));
+      const right = Math.max(...plotAnchors.map(({ x }) => x));
+      expect(left).toBeGreaterThan(0);
+      expect(right).toBeLessThan(width);
+      expect((right + left) / 2).toBeCloseTo(width / 2, 0);
+      expect(right - left).toBeGreaterThan(width / 2);
+      expect(plotAnchors.every(({ y }) => y > 0 && y < height)).toBe(true);
+      await expect(page.locator('.f-plot-label').first()).toBeHidden();
+      await page.screenshot({ path: '.local/qa/campus-overview-' + width + '.png' });
     }
     const ranked = page.getByRole('button', { name: 'Đấu xếp hạng', exact: true });
     await expect(ranked.getByText('Đấu xếp hạng', { exact: true })).toBeVisible();

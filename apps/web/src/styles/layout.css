@@ -539,6 +539,10 @@ body {
 .f-plot-label {
   pointer-events: none;
 }
+.f-world-overview .f-facility-label,
+.f-world-overview .f-plot-label {
+  visibility: hidden;
+}
 .f-facility-label > button,
 .f-plot-label > button {
   pointer-events: auto;

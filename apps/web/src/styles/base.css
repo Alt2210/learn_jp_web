@@ -510,6 +510,7 @@ textarea:focus-visible {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: #739980;
 }
 .f-world canvas {
   display: block;
