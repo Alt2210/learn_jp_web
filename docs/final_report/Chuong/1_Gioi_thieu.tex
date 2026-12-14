@@ -1,0 +1,56 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này phân tích các khó khăn khi tự học tiếng Nhật cùng những hạn chế còn tồn tại. Từ đó, nhóm xác định mục tiêu, phạm vi và hướng tiếp cận kỹ thuật cho ứng dụng Japaneseasy.
+
+\section{Đặt vấn đề}
+\label{section:1.1}
+
+Nhu cầu học tiếng Nhật để học tập và làm việc trong ngành công nghệ thông tin ngày càng phổ biến. Kỳ thi năng lực tiếng Nhật JLPT đòi hỏi người học rèn luyện song song nhiều kỹ năng gồm từ vựng, ngữ pháp, chia động từ, đọc viết Kanji, nghe hiểu và đọc hiểu. Khi tự học trực tuyến, người học thường dễ mất động lực sau thời gian đầu và nhanh quên kiến thức nếu thiếu lịch ôn tập định kỳ.
+
+Về mặt kỹ thuật, nhiều ứng dụng học tiếng Nhật trên nền tảng web hiện nay xử lý phần lớn trạng thái ở phía trình duyệt hoặc thiếu cơ chế đồng bộ chặt chẽ với máy chủ. Khi thiếu kiểm soát tập trung, ứng dụng dễ phát sinh sai lệch dữ liệu khi người học mở nhiều tab, gửi trùng yêu cầu mạng hoặc tham gia các chế độ thi đấu tính điểm. Bên cạnh đó, việc quản lý lưu trữ tệp riêng tư và bảo mật phiên người dùng cũng đòi hỏi thiết kế máy chủ bài bản.
+
+Từ thực tế trên, dự án hướng tới xây dựng một ứng dụng học tiếng Nhật chạy trực tiếp trên trình duyệt web. Ứng dụng áp dụng trò chơi hóa để duy trì thói quen học đều đặn. Đồng thời, toàn bộ quy trình chấm bài, cộng thưởng, lưu tiến độ và tổ chức thi đấu đối kháng được xử lý nhất quán, an toàn ở phía máy chủ.
+
+\section{Mục tiêu và phạm vi đề tài}
+\label{section:1.2}
+
+Hiện nay có nhiều ứng dụng hỗ trợ học tiếng Nhật như Duolingo, Anki và Mazii. Mỗi công cụ có thế mạnh riêng: Duolingo giữ thói quen qua chuỗi ngày học và bài tập ngắn; Anki mạnh về thẻ ghi nhớ lặp lại ngắt quãng tùy biến; Mazii cung cấp từ điển và kho đề luyện thi phong phú.
+
+Dù vậy, các công cụ này mới chủ yếu tạo động lực bằng điểm số hay chuỗi ngày học, người học chủ yếu làm bài tập rời rạc và nhận điểm thưởng đơn lẻ, thay vì dùng chính kết quả học để mở rộng và phát triển một không gian riêng trong game. Bên cạnh đó, các công cụ thẻ ghi nhớ thuần túy lại thiếu những bài tập thao tác thực tế như nghe chép chính tả, sắp xếp câu hay tập viết Kanji, cũng như chưa tích hợp đồng bộ chế độ đấu xếp hạng theo năng lực và tương tác ghé thăm không gian học của nhau.
+
+Mục tiêu của dự án là xây dựng hoàn chỉnh ứng dụng web \textbf{Japaneseasy} chạy trực tiếp trên trình duyệt với toàn bộ logic nghiệp vụ, chấm điểm và lưu trữ được kiểm soát tại máy chủ. Các nhóm chức năng chính gồm:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Quản lý tài khoản, hồ sơ trường học, xác thực phiên đăng nhập và phân quyền quản trị viên.
+    \item Khuôn viên trường học mô phỏng góc nhìn giả lập chiều sâu trực quan, hỗ trợ mở rộng đất, xây dựng, di chuyển, nâng cấp công trình và đón học sinh đồng hành theo tiến trình học.
+    \item Lộ trình bài học JLPT cùng hệ thống trò chơi luyện kỹ năng đa dạng gồm vượt rào từ vựng, hứng từ, sắp xếp câu, chia động từ, tìm Kanji, luyện viết Kanji, phát thanh nghe chép chính tả, hội thoại hành lang, đọc hiểu đoạn văn và đố vui tổng hợp.
+    \item Ôn tập thẻ ghi nhớ theo thuật toán lặp lại ngắt quãng SM-2, thi thử tính giờ có khôi phục phiên thi khi tải lại trang và báo cáo thống kê theo từng kỹ năng.
+    \item Tính năng cộng đồng gồm ghé thăm khuôn viên trường của người chơi khác và đấu xếp hạng đối kháng theo điểm Elo ở nhiều cấp độ.
+    \item Hỗ trợ người dùng qua phiếu yêu cầu có đính kèm tệp riêng tư và trang quản trị ngân hàng câu hỏi, lộ trình học.
+    \item Tích hợp trợ lý trí tuệ nhân tạo hỗ trợ giải thích chi tiết lý do sai, quy tắc liên quan và ví dụ minh họa khi người học trả lời nhầm trong bài học, trò chơi hoặc bài thi thử.
+\end{itemize}
+
+Phạm vi của dự án tập trung vào việc xây dựng hoàn chỉnh mã nguồn ứng dụng web, máy chủ API, gói thư viện dùng chung và bộ kiểm thử tự động đa tầng. Hệ thống đóng gói sẵn bộ dữ liệu câu hỏi mẫu, lộ trình bài học JLPT cơ bản cùng ngân hàng câu hỏi và âm thanh nghe hiểu các cấp độ cho chế độ đấu xếp hạng.
+
+\section{Định hướng giải pháp}
+\label{section:1.3}
+
+Nhóm tổ chức Japaneseasy theo mô hình monorepo, dùng chung TypeScript cho toàn bộ giao diện web, máy chủ API và gói dùng chung. Cách làm này cho phép chia sẻ trực tiếp kiểu dữ liệu, luật nghiệp vụ và schema kiểm tra đầu vào giữa trình duyệt và máy chủ mà không phải viết lại logic trùng lặp. Ở phía trình duyệt, giao diện dùng React để quản lý trạng thái cùng luồng chuyển màn hình, kết hợp IndexedDB lưu dữ liệu tạm theo từng tài khoản; riêng bản đồ trường học và các trò chơi có chuyển động được dựng bằng engine đồ họa Phaser. Ở phía máy chủ, nhóm dùng NestJS kết hợp MongoDB cấu hình Replica Set để thực thi giao dịch trên nhiều tài liệu.
+
+Về mặt xử lý, toàn bộ các nghiệp vụ quan trọng đều do máy chủ kiểm soát và xác thực tập trung. Mọi yêu cầu làm thay đổi tài nguyên trường học phải gửi kèm mã thao tác riêng và số phiên bản hiện tại, nhờ đó tránh được lỗi ghi đè khi mở nhiều tab hoặc cộng thưởng trùng lúc mạng chập chờn. Tương tự, máy chủ trực tiếp cấp đề, tính giờ và chấm điểm cho mọi phiên học, bài thi thử và trận đấu xếp hạng. Các thuật toán như sinh số ngẫu nhiên theo hạt giống, tính khoảng cách chỉnh sửa Unicode và phép chiếu bản đồ cũng được đặt tập trung trong gói dùng chung kèm kiểm thử tự động để đảm bảo đầu ra luôn nhất quán.
+
+Hướng thiết kế này giúp ứng dụng chạy mượt các màn chơi ngay trên trình duyệt nhưng vẫn giữ dữ liệu an toàn ở máy chủ, hạn chế rủi ro gian lận hay lệch tiến độ từ phía trình duyệt. Trên nền tảng đó, hệ thống tích hợp thêm chế độ đấu xếp hạng chia theo từng giai đoạn qua HTTP, tính năng ghé thăm trường học của người chơi khác và bộ kiểm thử tự động từ đơn vị đến giao diện trình duyệt.
+
+\section{Bố cục báo cáo}
+\label{section:1.4}
+
+Phần còn lại của báo cáo gồm các chương sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Chương 2 (Khảo sát và phân tích yêu cầu):} So sánh các ứng dụng học tiếng Nhật hiện có, xây dựng biểu đồ use case, quy trình nghiệp vụ, đặc tả các chức năng trọng tâm và yêu cầu phi chức năng.
+    \item \textbf{Chương 3 (Nền tảng lý thuyết và công nghệ sử dụng):} Trình bày cơ sở lý thuyết về trò chơi hóa, thuật toán SM-2, hệ thống xếp hạng Elo, khoảng cách Levenshtein, phép chiếu bản đồ trực quan và lý do lựa chọn các công nghệ phát triển.
+    \item \textbf{Chương 4 (Phân tích thiết kế, triển khai và đánh giá hệ thống):} Mô tả kiến trúc phần mềm, thiết kế giao diện, lớp, cơ sở dữ liệu MongoDB, kết quả xây dựng mã nguồn, kiểm thử và mô hình triển khai.
+    \item \textbf{Chương 5 (Các giải pháp và đóng góp nổi bật):} Phân tích các giải pháp kỹ thuật chính gồm đồng bộ giao dịch chống lặp, đấu xếp hạng qua HTTP, chấm nét viết Kanji kết hợp mô phỏng khuôn viên, bảo mật nhiều lớp và tích hợp trợ lý AI giải thích câu sai an toàn, chịu lỗi cao.
+    \item \textbf{Chương 6 (Kết luận):} Tổng hợp kết quả đạt được, nêu các hạn chế còn tồn tại và những bài học kinh nghiệm rút ra trong quá trình phát triển.
+\end{itemize}
+
+\end{document}

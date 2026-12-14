@@ -1,0 +1,187 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này phân tích bốn giải pháp kỹ thuật trọng tâm của Japaneseasy: đồng bộ giao dịch chống lặp và ghi đè, đấu xếp hạng qua HTTP, chấm nét viết Kanji phía máy chủ kết hợp mô phỏng khuôn viên 2D và cơ chế bảo mật nhiều lớp.
+
+\section{Cơ chế đồng bộ tài nguyên giao dịch chống lặp và chống ghi đè}
+\label{section:5.1}
+
+\subsection{Bài toán và thách thức}
+\label{subsection:5.1.1}
+
+Trong các ứng dụng web tích lũy tài nguyên theo phiên học tập, hai lỗi đồng bộ rất dễ phát sinh:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Cộng thưởng trùng lặp hoặc trừ tiền hai lần:} Khi mạng chập chờn, trình duyệt có thể gửi lại cùng một yêu cầu kết thúc minigame hoặc mua công trình. Nếu máy chủ coi đó là yêu cầu mới và xử lý lần hai, số dư vàng, gỗ và điểm kinh nghiệm sẽ bị sai lệch.
+    \item \textbf{Ghi đè dữ liệu giữa nhiều tab trình duyệt:} Người học có thể mở cùng tài khoản trên hai tab cùng lúc. Nếu tab lưu sau ghi đè toàn bộ tài liệu trường học, tiến trình vừa thực hiện ở tab kia sẽ bị mất. Ngoài ra, khi mất mạng rồi đăng xuất hoặc đổi tài khoản, dữ liệu lưu tạm cục bộ cũ có nguy cơ bị áp nhầm sang tài khoản mới.
+\end{enumerate}
+
+\subsection{Giải pháp thiết kế}
+\label{subsection:5.1.2}
+
+Hệ thống giải quyết bài toán bằng cơ chế đồng bộ giữa trình duyệt và máy chủ thông qua giao dịch nguyên tử ở tầng dữ liệu kết hợp hàng đợi đồng bộ cục bộ trên IndexedDB. Ý tưởng cốt lõi dựa trên cặp khóa bảo vệ:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Mã định danh thao tác --- khóa chống lặp:} Đánh dấu duy nhất từng hành động do trình duyệt phát sinh để chặn việc xử lý trùng khi mạng chập chờn gửi lại cùng một yêu cầu.
+    \item \textbf{Số phiên bản trạng thái --- cơ chế kiểm soát đồng thời lạc quan OCC:} Gắn số phiên bản vào trạng thái trường để phát hiện và chặn hai tab ghi đè dữ liệu của nhau.
+\end{itemize}
+
+Ở phía máy chủ, mọi thay đổi trạng thái trường học như xây dựng, nâng cấp, nhận thưởng nhiệm vụ, kết thúc phiên chơi hay ôn thẻ SM-2 đều đi qua một giao dịch nhiều tài liệu của MongoDB Replica Set theo Thuật toán \ref{alg:mutate}.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\SetKw{KwRet}{Trả về}
+\SetKwBlock{Transaction}{Bắt đầu giao dịch cơ sở dữ liệu ($tx$):}{Kết thúc giao dịch}
+\SetKwIF{If}{ElseIf}{Else}{Nếu}{thì}{Ngược lại nếu}{Ngược lại}{Hết}
+\KwIn{Mã người dùng $u$, mã thao tác $m$, dữ liệu yêu cầu $p$, phiên bản kỳ vọng $v_{\text{kỳ vọng}}$, phép biến đổi trạng thái $f$}
+\KwOut{Trạng thái trường học mới nhất cùng dữ liệu bổ sung $E$}
+Kiểm tra độ dài mã thao tác $m$ ($8$--$100$ ký tự) và tính hàm băm $h \leftarrow \operatorname{SHA-256}(p)$\;
+\Transaction{
+  $R_{\text{cũ}} \leftarrow$ Tìm bản ghi kết quả đã xử lý theo cặp $(u, m)$\;
+  \If{$R_{\text{cũ}} \neq \text{rỗng}$}{
+    \If{$R_{\text{cũ}}.h \neq h$}{
+      Báo lỗi xung đột 409 (mã thao tác đã dùng cho dữ liệu khác)\;
+    }
+    \KwRet{$R_{\text{cũ}}.\text{kết quả}$} \tcp*{Trả lại đúng kết quả đã xử lý trước đó}
+  }
+  $D \leftarrow$ Đọc hồ sơ trường học hiện hành của người dùng $u$\;
+  \If{$v_{\text{kỳ vọng}}$ được chỉ định \textbf{và} $D.v \neq v_{\text{kỳ vọng}}$}{
+    Báo lỗi xung đột 409 (dữ liệu đã thay đổi ở phiên khác)\;
+  }
+  $S \leftarrow$ Tạo bản sao độc lập trạng thái của $D$\;
+  $E \leftarrow f(S, tx)$\;
+  Cập nhật trạng thái mới $S$ và tăng số phiên bản lên $D.v + 1$ với điều kiện phiên bản hiện tại bằng $D.v$\;
+  \If{số bản ghi cập nhật $= 0$}{
+    Báo lỗi xung đột 409\;
+  }
+  $K \leftarrow \{S,\, E\}$\;
+  Lưu bản ghi thao tác đã xử lý $(u, m, h, K)$ vào kho đối soát giao dịch\;
+  \KwRet{$K$}\;
+}
+\caption{Quy trình giao dịch chống lặp và chống ghi đè khi cập nhật trạng thái trường học}
+\label{alg:mutate}
+\end{algorithm}
+
+Ở phía trình duyệt, trước khi gửi yêu cầu thay đổi trường học, ứng dụng sinh mã thao tác duy nhất chuẩn UUID và đóng gói kèm số phiên bản hiện tại. Thao tác này được ghi trước vào IndexedDB theo khóa riêng của tài khoản đang đăng nhập. Khi gặp lỗi mạng hoặc lỗi máy chủ thuộc nhóm 5xx, thao tác chờ được giữ nguyên \emph{đúng mã thao tác và số phiên bản ban đầu} để thử lại an toàn. Nếu máy chủ trả về lỗi nghiệp vụ hoặc xung đột phiên bản thuộc nhóm $4xx$ ngoại trừ lỗi quá thời gian chờ $408$ và vượt giới hạn tần suất $429$, thao tác chờ bị hủy và giao diện tải lại trạng thái mới nhất từ máy chủ. Bên cạnh đó, bộ cập nhật trạng thái phía trình duyệt luôn kiểm tra đúng chủ sở hữu và chỉ nhận bản cập nhật có số phiên bản lớn hơn hoặc bằng phiên bản hiện tại, giúp loại bỏ phản hồi đến muộn hoặc dữ liệu lẫn giữa các tài khoản.
+
+\subsection{Kết quả đạt được}
+\label{subsection:5.1.3}
+
+Cơ chế này đảm bảo mỗi thao tác tài nguyên chỉ được áp dụng đúng một lần trong cơ sở dữ liệu. Gửi lại yêu cầu kết thúc phiên chơi hay mở lô đất luôn trả về đúng kết quả cũ mà không cộng thưởng hai lần. Khi hai tab cùng gửi thao tác ghi, điều kiện kiểm tra số phiên bản chỉ cho phép một yêu cầu thành công và từ chối yêu cầu còn lại với mã 409. Các kịch bản này đều đã được kiểm chứng trực tiếp qua bộ kiểm thử tích hợp máy chủ và kiểm thử trạng thái trình duyệt.
+
+\section{Hệ thống đấu xếp hạng thời gian thực trên nền HTTP}
+\label{section:5.2}
+
+\subsection{Bài toán và thách thức}
+\label{subsection:5.2.1}
+
+Phân hệ Đấu xếp hạng yêu cầu hai người học thi đấu song song qua các vòng thi có thời lượng cố định, xem điểm đối thủ sau mỗi vòng và cập nhật điểm Elo sau trận. Khi thiết kế phân hệ này, nhóm phải xử lý ba bài toán:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Đồng bộ mốc chuyển vòng giữa hai trình duyệt mà không cần duy trì hạ tầng WebSocket phức tạp qua các lớp proxy HTTP thông thường.
+    \item Chặn gian lận ở phía trình duyệt như gửi đáp án trước khi hết đoạn nghe, nộp vượt câu chưa tới lượt hoặc gửi lại đáp án cũ.
+    \item Ghép cặp công bằng theo điểm Elo và tính thứ hạng đồng hạng chính xác trên toàn bộ người học.
+\end{enumerate}
+
+\subsection{Giải pháp thiết kế}
+\label{subsection:5.2.2}
+
+Toàn bộ vòng đời trận đấu được điều phối tập trung tại dịch vụ đấu xếp hạng phía máy chủ qua ba cơ chế chính:
+
+\textbf{1. Ghép cặp mở rộng dải Elo và chọn độ khó:} Người học gửi yêu cầu vào hàng đợi đấu xếp hạng và duy trì tín hiệu heartbeat mỗi 15 giây để giữ vị trí. Dải chênh lệch Elo chấp nhận được mở rộng dần theo thời gian chờ $t_{\text{chờ}} = t_{\text{hiện tại}} - t_{\text{vào hàng đợi}}$:
+\begin{equation}
+\text{range}(t) = \min\!\left(350,\; 120 + 40 \cdot \left\lfloor \frac{t_{\text{chờ}}}{10.000} \right\rfloor \right)
+\end{equation}
+Khi tìm thấy cặp phù hợp trong giao dịch MongoDB, máy chủ chọn cấp độ JLPT tương ứng với người có điểm Elo thấp hơn là $\min(\text{Elo}_A, \text{Elo}_B)$. Tiếp đó, hệ thống sinh bộ 60 câu hỏi cho trận đấu gồm 56 câu vòng tốc độ, 2 câu đọc hiểu và 2 câu nghe hiểu. Trong cùng một bậc JLPT, độ khó câu hỏi tăng dần theo mức Elo của người chơi và trận đấu được ấn định bắt đầu sau $5$ giây đếm ngược.
+
+\textbf{2. Đồng bộ vòng thi theo đồng hồ chung và bảo vệ bằng HMAC:} Mọi vòng thi của trận đấu được suy ra trực tiếp từ mốc thời gian bắt đầu trận $T_0$ trên đồng hồ máy chủ:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Vòng Tốc độ ($30$ giây):} Trả lời liên tiếp các câu ngắn tính $10$ điểm mỗi câu, sau đó nghỉ $5$ giây để xem điểm hai bên.
+    \item \textbf{Vòng Đọc hiểu ($45$ giây):} Trả lời $2$ câu đọc đoạn văn tính $50$ điểm mỗi câu, sau đó nghỉ $5$ giây.
+    \item \textbf{Vòng Nghe hiểu ($2 \times 20$ giây):} Mỗi câu phát tệp WAV trong $15$ giây đầu. Máy chủ từ chối mọi yêu cầu nộp đáp án trước mốc mở chọn đáp án $T_{\text{mở}} = T_{\text{câu}} + 15.000\text{ ms}$, trong đó $T_{\text{câu}}$ là mốc bắt đầu của từng câu nghe, và chỉ cho phép chọn trong $5$ giây cuối tính $20$ điểm mỗi câu.
+\end{itemize}
+Để bảo đảm đồng bộ trên nền HTTP không dùng WebSocket, mọi phản hồi từ dịch vụ đấu xếp hạng đều kèm mốc giờ máy chủ hiện hành. Trình duyệt tính độ lệch đồng hồ để cập nhật bộ đếm ngược mỗi $200\text{ ms}$ sát giờ máy chủ, đồng thời gọi đồng bộ trạng thái tối đa $1{,}3$ giây mỗi lần và tự hẹn gọi lại ngay sau các mốc chuyển vòng hoặc mốc mở chọn đáp án cộng $25\text{ ms}$ để cửa sổ chọn đáp án $5$ giây luôn mở kịp thời, trong khi thời hạn vẫn do máy chủ quyết định hoàn toàn. Nếu người học bỏ qua câu ở vòng tốc độ hoặc đọc hiểu, máy chủ ghi $0$ điểm và khóa gửi đáp án trong $3$ giây. Mỗi câu hỏi trả về trình duyệt đi kèm mã xác thực ký bằng hàm băm mật mã:
+\[
+\text{Token} = \text{HMAC-SHA256}\big(K,\, u \,\|\, i\big)
+\]
+với $K$ là khóa bí mật ngẫu nhiên của trận đấu, $u$ là mã người chơi và $i$ là thứ tự câu hỏi. Khi nhận bài nộp, máy chủ kiểm tra mã này bằng phép so sánh chuỗi theo thời gian hằng số nhằm chống dò mã theo độ trễ xử lý, ngăn việc đoán hoặc nộp trước đáp án cho câu chưa mở.
+
+\textbf{3. Phân định thắng thua và bảng xếp hạng đồng hạng:} Hết giờ, người có tổng điểm cao hơn thắng; nếu bằng điểm, máy chủ xét ai đạt tổng điểm cuối sớm hơn. Để tính bảng xếp hạng toàn hệ thống, máy chủ chạy truy vấn tổng hợp nhiều bước trong MongoDB sử dụng phép xếp hạng theo cửa sổ dữ liệu. Cách này tính đúng thứ hạng đồng hạng cho toàn bộ tài khoản mặc định 1.000 Elo và ẩn tên thành “Trường ẩn danh” nếu tắt chế độ cho phép ghé thăm, trước khi tách song song hai nhánh đếm tổng số người chơi và lấy dữ liệu trang hiện tại trong cùng một truy vấn.
+
+\subsection{Kết quả đạt được}
+\label{subsection:5.2.3}
+
+Mô hình chạy ổn định trên giao thức HTTP thông thường mà không cần dựng kết nối WebSocket riêng. Khi tải lại trang giữa trận, trình duyệt tự đồng bộ lại đúng vòng thi hiện tại theo đồng hồ máy chủ. Thời gian nghe, thứ tự câu hỏi được kiểm soát chặt ở máy chủ và điểm Elo chỉ cập nhật một lần trong giao dịch.
+
+\section{Chấm nét viết Kanji phía máy chủ và mô phỏng khuôn viên 2D}
+\label{section:5.3}
+
+\subsection{Bài toán và thách thức}
+\label{subsection:5.3.1}
+
+Khi xây dựng ứng dụng web học tiếng Nhật kết hợp mô phỏng, nhóm cần giải quyết hai bài toán tương tác đặc thù:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Chấm nét viết Kanji khách quan tại máy chủ:} Trong trò chơi luyện viết Kanji, trình duyệt thu thập tọa độ nét vẽ chuột của người học. Việc chấm điểm cần diễn ra trực tiếp trên máy chủ để chống gian lận, cho phản hồi nhanh nhưng không phụ thuộc vào dịch vụ nhận dạng chữ viết bên ngoài hay phải chạy trình duyệt không đầu.
+    \item \textbf{Tương tác và di chuyển chính xác trên bản đồ 2D:} Bản đồ khuôn viên hiển thị theo góc nhìn isometric nên thao tác nhấp chuột để đặt, xoay hoặc di chuyển công trình đòi hỏi quy đổi tọa độ chính xác giữa màn hình và ô lưới; đồng thời các nhân vật học sinh phải tự tìm đường di chuyển tránh vật cản thay đổi liên tục khi người học xây dựng thêm công trình.
+\end{enumerate}
+
+\subsection{Giải pháp thiết kế}
+\label{subsection:5.3.2}
+
+Nhóm triển khai ba giải pháp kỹ thuật đồng bộ giữa giao diện và máy chủ:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Chấm nét viết Kanji bằng mặt nạ điểm ảnh phía máy chủ:} Mô-đun chấm bài viết phía máy chủ nhận mảng tọa độ nét vẽ đã chuẩn hóa về đoạn $[0, 1]$ gồm tối thiểu 12 điểm và tối đa 64 nét, rồi kết xuất lên lưới $96 \times 96$ điểm ảnh bằng thư viện Napi Canvas. Tập điểm ảnh người học vẽ ($U$) được so khớp với mặt nạ chữ mẫu ($R$) lưu trong bộ dữ liệu câu hỏi hoặc kết xuất dự phòng từ phông chữ tiếng Nhật chuẩn. Với bán kính dung sai $2$ điểm ảnh ở lân cận $5 \times 5$, bài vẽ đạt khi tổng số điểm ảnh $> 8$ và đồng thời thỏa mãn $\text{coverage}(U, R) \ge 55\%$ cùng $\text{coverage}(R, U) \ge 55\%$. Cần kiểm tra cả hai chiều vì $\text{coverage}(U, R)$ đảm bảo nét người học vẽ bám sát khung chữ mẫu để không vẽ lem ra ngoài, còn $\text{coverage}(R, U)$ đảm bảo chữ mẫu được tô đủ nét thay vì chỉ gạch một đoạn ngắn.
+    \item \textbf{Phép chiếu isometric hai chiều và tìm đường BFS trên lưới động:} Gói dùng chung cung cấp bộ công thức ánh xạ thuận và nghịch giữa ô lưới $(x, y)$ với tọa độ hiển thị $(X, Y)$, kết hợp kiểm tra vùng ô chiếm để bước xem trước trên giao diện và bước xác nhận trên máy chủ thống nhất tuyệt đối. Các nhân vật học sinh di chuyển theo đường đi ngắn nhất tính bằng thuật toán BFS trên tập các ô đã mở khóa, tránh công trình đang đặt và ưu tiên chọn đích đến là các ô lối đi.
+    \item \textbf{Kiểm thử tự động hóa cho các thuật toán lõi:} Toàn bộ các thuật toán tính toán và mô phỏng gồm lịch ôn SM-2, khoảng cách Unicode Levenshtein, công thức tính thưởng theo lượt ngày, sinh đề thi thử 25 câu và phép chiếu 2D kết hợp tìm đường BFS được thiết kế tách biệt thành các đơn vị xử lý độc lập kèm bộ kiểm thử xác định nhằm bảo đảm tính nhất quán khi mở rộng hệ thống.
+\end{enumerate}
+
+\subsection{Kết quả đạt được}
+\label{subsection:5.3.3}
+
+Hoạt động luyện viết Kanji cho phản hồi chấm điểm trực tiếp tại máy chủ với độ trễ thấp mà không cần hạ tầng nhận dạng ngoài. Bản đồ khuôn viên 2D xử lý chính xác thao tác đặt, xoay, di chuyển công trình và điều hướng học sinh di chuyển linh hoạt theo trạng thái thực tế của trường học.
+
+\section{Kiến trúc bảo mật nhiều lớp cho xác thực và tệp riêng tư}
+\label{section:5.4}
+
+\subsection{Bài toán và thách thức}
+\label{subsection:5.4.1}
+
+Ứng dụng cho phép người dùng tự đăng ký, đặt lại mật khẩu, chỉnh sửa nội dung quản trị và đính kèm tệp ảnh hoặc tệp văn bản nhật ký trong phiếu hỗ trợ. Nếu chỉ kiểm tra dữ liệu trên giao diện hoặc lưu mã phiên trong bộ nhớ cục bộ thông thường của trình duyệt, hệ thống dễ gặp các rủi ro như đánh cắp phiên qua lỗi chèn mã độc XSS, tấn công giả mạo yêu cầu liên trang CSRF, dò mật khẩu tự động, tự gán quyền quản trị khi đăng ký hoặc tải lên tệp giả mạo định dạng.
+
+\subsection{Giải pháp thiết kế}
+\label{subsection:5.4.2}
+
+Hệ thống triển khai cơ chế bảo mật nhiều lớp tại tầng máy chủ:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Quản lý mật khẩu và phiên làm việc:} Mật khẩu được băm bằng Argon2id. Khi đăng nhập hoặc đăng ký, máy chủ sinh mã phiên ngẫu nhiên 32 byte nhưng chỉ lưu giá trị băm SHA-256 vào cơ sở dữ liệu với thời hạn 24 giờ. Cookie phiên đăng nhập được thiết lập chỉ đọc phía máy chủ kèm cơ chế chống gửi liên trang và bật cờ bảo mật HTTPS ở môi trường vận hành thực tế. Mọi yêu cầu ghi dữ liệu phải đi qua tầng kiểm tra phiên để đối chiếu khớp mã xác thực CSRF trong tiêu đề HTTP và nguồn gốc yêu cầu hợp lệ. Khi đổi hoặc đặt lại mật khẩu, máy chủ hủy toàn bộ phiên đăng nhập cũ trong giao dịch.
+    \item \textbf{Giới hạn tần suất nhiều tầng:} Bên cạnh bộ lọc tiêu đề bảo mật HTTP, máy chủ áp dụng ngưỡng giới hạn 600 yêu cầu mỗi phút trên toàn bộ giao diện API và 50 yêu cầu ghi mỗi 15 phút trên nhóm API xác thực. Riêng hai chức năng đăng nhập và quên mật khẩu bị giới hạn thêm ở mức 5 lần thất bại trong 15 phút theo địa chỉ email.
+    \item \textbf{Kiểm soát quyền và bảo vệ tệp riêng tư:} Chức năng đăng ký bỏ qua mọi trường vai trò gửi từ trình duyệt và luôn gán vai trò người chơi; quyền quản trị chỉ cấp được qua công cụ dòng lệnh trên máy chủ. Tại tầng xử lý tệp đính kèm, mỗi tệp tối đa 10 MiB được kiểm tra cả phần mở rộng lẫn chữ ký nhị phân ở đầu tệp cho các định dạng PNG, JPG, WEBP, PDF, đồng thời chặn ký tự rỗng đối với tệp văn bản dạng TXT, CSV hoặc LOG để ngăn việc đổi đuôi tệp nhị phân nhằm qua mặt bộ lọc. Tệp được lưu ngoài thư mục phục vụ tĩnh hoặc trong kho lưu trữ S3 riêng, chỉ cho chủ phiếu hoặc quản trị viên tải về qua máy chủ và tự động xóa nếu bước lưu cơ sở dữ liệu thất bại.
+\end{itemize}
+
+\subsection{Kết quả đạt được}
+\label{subsection:5.4.3}
+
+Các lớp bảo vệ trên giúp ngăn chặn hiệu quả những rủi ro phổ biến như đánh cắp phiên qua XSS, giả mạo yêu cầu CSRF, dò mật khẩu tự động, leo thang đặc quyền khi đăng ký và tải lên tệp giả mạo định dạng. Toàn bộ các kịch bản này đều đã được kiểm chứng qua bộ kiểm thử bảo mật tích hợp ở phía máy chủ.
+
+\section{Tích hợp trợ lý AI giải thích câu sai an toàn và ổn định}
+\label{section:5.5}
+
+Khi mở rộng tính năng giải thích câu sai bằng mô hình ngôn ngữ lớn cho bài học, trò chơi và bài thi thử đã nộp, hệ thống cần giải quyết hai bài toán: ngăn người học chèn lệnh giả qua ô nhập tay và giữ dịch vụ chạy ổn định trước giới hạn gọi của từng khóa API.
+
+\subsection{Lọc dữ liệu đầu vào và kiểm tra kết quả đầu ra}
+\label{subsection:5.5.1}
+
+Ở bước kiểm tra ban đầu, máy chủ từ chối giải thích các câu hỏi vẽ nét Kanji (do dạng bài này chấm theo độ khớp nét vẽ tay) và chỉ mở quyền xem giải thích ở phần thi thử sau khi người học đã nộp bài. Với các câu hỏi hợp lệ, dữ liệu gửi sang mô hình AI được làm sạch qua ba bước: xóa bỏ ký tự điều khiển, đổi toàn bộ dấu ngoặc nhọn \texttt{<} và \texttt{>} sang dạng toàn chiều rộng để tránh phá vỡ cấu trúc thẻ ngữ cảnh, đồng thời cắt ngắn câu trả lời tự nhập ở mức tối đa 120 ký tự.
+
+Đề bài, yêu cầu chia động từ, danh sách đáp án, đáp án đúng, lựa chọn của người học và lời giải ngắn có sẵn được đặt vào từng cặp thẻ tách biệt. Lệnh hệ thống quy định rõ mô hình chỉ được coi phần nội dung bên trong các thẻ này là dữ liệu thuần túy và bỏ qua mọi yêu cầu lạ nằm trong câu trả lời của người học. Kết quả trả về được yêu cầu viết hoàn toàn bằng tiếng Việt, dạng văn bản trơn, dài khoảng 120 từ theo ba phần: giải thích ngắn gọn lý do sai (kèm nghĩa tiếng Việt nếu từ người học chọn có thật), nêu quy tắc hoặc mẹo phân biệt, và đưa một ví dụ tiếng Nhật ngắn kèm cách đọc cùng nghĩa. Trước khi lưu hoặc gửi về trình duyệt, máy chủ tự động xóa ký tự định dạng Markdown thừa, gộp các dòng trống liên tiếp, giới hạn độ dài tối đa 1.500 ký tự và loại bỏ mọi phản hồi chứa đường dẫn web, khối mã hoặc thẻ XML/HTML bất thường.
+
+\subsection{Xoay vòng nhiều khóa API, giới hạn thời gian chờ và xử lý lỗi}
+\label{subsection:5.5.2}
+
+Để tránh gián đoạn khi một khóa API miễn phí hết lượt gọi theo phút hoặc gặp sự cố mạng, tầng gọi mô hình hỗ trợ cấu hình cùng lúc tối đa 9 khóa và áp dụng cơ chế xoay vòng linh hoạt:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Ưu tiên khóa ổn định và giới hạn thời gian chờ:} Bộ điều phối ghi nhớ vị trí khóa vừa chạy thành công gần nhất để ưu tiên dùng lại trước. Mỗi lượt gọi mô hình chỉ chờ tối đa 12 giây (chỉ gọi 1 lần ở tầng thư viện để tránh làm chậm vòng xoay) và chỉ tự gọi lại một lần sau 800 mili-giây nếu hệ thống đang cấu hình duy nhất một khóa.
+    \item \textbf{Phân loại lỗi và thời gian tạm nghỉ:} Lỗi phát sinh được chia thành bốn nhóm. Lỗi hết lượt gọi khiến khóa phải tạm nghỉ 60 giây; lỗi xác thực hoặc khóa bị vô hiệu hóa khiến khóa bị tạm khóa 60 phút; còn lỗi quá thời gian chờ và lỗi kết nối tạm thời sẽ chuyển ngay sang khóa tiếp theo. Trong mỗi lượt xử lý, các khóa đang hoạt động tốt được gọi trước, các khóa đang trong thời gian tạm nghỉ được xếp xuống cuối danh sách để dùng dự phòng nếu mọi khóa tốt đều gặp sự cố.
+    \item \textbf{Bảo mật nhật ký hệ thống và tự thử lại trên trình duyệt:} Nhật ký máy chủ chỉ lưu số thứ tự của khóa cùng loại lỗi gặp phải, tuyệt đối không ghi chuỗi khóa bí mật. Ở phía trình duyệt, giao diện cũng tự động gửi lại yêu cầu một lần sau 2 giây khi gặp lỗi mạng hoặc lỗi máy chủ 5xx tạm thời trước khi báo lỗi cho người học.
+\end{itemize}
+
+\end{document}

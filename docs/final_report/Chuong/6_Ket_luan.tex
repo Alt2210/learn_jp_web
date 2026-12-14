@@ -1,0 +1,37 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này tổng hợp các kết quả đã hoàn thành của dự án Japaneseasy, các hạn chế còn tồn tại và những bài học kinh nghiệm rút ra trong quá trình phát triển.
+
+\section{Kết luận}
+\label{section:6.1}
+
+Dự án đã thiết kế và xây dựng hoàn chỉnh \textbf{Japaneseasy} --- ứng dụng web học tiếng Nhật chạy trên TypeScript, React, Phaser, NestJS và MongoDB. So với các ứng dụng thiên về bài tập rời rạc, hệ thống chạy trực tiếp trên trình duyệt, kiểm soát toàn bộ giao dịch tài nguyên ở máy chủ và bổ sung tính năng tương tác giữa người học.
+
+\textbf{Những kết quả chính đã đạt được:}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Xây dựng hoàn chỉnh mã nguồn monorepo gồm giao diện web, máy chủ API và gói dùng chung với kiến trúc phân tầng, được kiểm tra kiểu chặt chẽ bằng TypeScript và Zod schema.
+    \item Dựng khuôn viên trường học 2D trên Phaser 3 cùng 10 minigame luyện 5 kỹ năng tiếng Nhật, hệ thống ôn thẻ SM-2, thi thử 25 câu có khôi phục phiên khi tải lại trang và báo cáo thống kê theo kỹ năng.
+    \item Hoàn thiện phân hệ Đấu xếp hạng trực tuyến dùng điểm Elo với 7 bậc xếp hạng, bộ đề N5--N1 kèm 50 tệp âm thanh nghe hiểu WAV và phân hệ Ghé thăm khuôn viên trường của người học khác.
+    \item Cài đặt cơ chế đồng bộ tài nguyên chống lặp và chống ghi đè bằng giao dịch MongoDB, kết hợp lưu tạm ngoại tuyến chỉ đọc trên IndexedDB, chấm nét viết Kanji phía máy chủ và cơ chế bảo mật nhiều lớp.
+    \item Tích hợp trợ lý AI giải thích chi tiết câu trả lời sai với cơ chế đóng khung chống tiêm nhiễm chỉ dẫn, hậu kiểm an toàn đầu ra, bộ nhớ đệm dùng chung theo mã băm, kiểm soát hạn mức miễn phí nguyên tử và xoay vòng nhiều khóa API chịu lỗi.
+\end{itemize}
+
+\textbf{Những hạn chế còn tồn tại:}
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textit{Về hạ tầng triển khai thực tế:} Hệ thống đã được triển khai thử qua Vercel, Caddy và máy ảo Azure để đo chịu tải ổn định ở mức 300 người dùng đăng nhập đồng thời. Tuy nhiên, nhóm chưa cấu hình dịch vụ gửi thư SMTP hay kho lưu trữ S3 chính thức, đồng thời đợt đo tải vẫn chưa kiểm chứng các kịch bản đăng nhập hàng loạt qua Internet, đấu xếp hạng trực tiếp, gọi trợ lý AI dưới tải cao hay vận hành liên tục dài ngày.
+    \item \textit{Về hiệu năng và tối ưu mã nguồn:} Một số thành phần giao diện và dịch vụ xử lý nghiệp vụ còn có kích thước lớn cần tách nhỏ thêm. Gói đóng gói JavaScript chính và Phaser của Vite hiện vượt ngưỡng cảnh báo mặc định 500 kB của Vite sau khi tối giản mã nguồn do chưa áp dụng cơ chế chia nhỏ mã tải theo nhu cầu. Ngoài ra, chức năng tìm trường theo tên hiện dùng biểu thức chính quy, chưa có chỉ mục tìm kiếm chuyên biệt khi số lượng trường tăng lớn.
+    \item \textit{Về nội dung và cơ chế thời gian thực:} Dữ liệu bài học JLPT khởi tạo ban đầu mới chỉ ở mức dữ liệu mẫu gồm 35 câu hỏi và 10 bài học. Tính năng đọc mẫu trong bài học còn phụ thuộc vào Web Speech tiếng Nhật của trình duyệt. Thuật toán chấm viết Kanji chỉ dựa trên độ phủ mặt nạ ảnh nên chưa kiểm tra được thứ tự nét viết. Bên cạnh đó, cập nhật hòm thư và đấu xếp hạng hiện chạy bằng cơ chế truy vấn đồng bộ định kỳ qua HTTP thay vì kết nối thời gian thực hai chiều.
+\end{itemize}
+
+\section{Bài học kinh nghiệm}
+\label{section:6.2}
+
+Qua quá trình xây dựng và gỡ lỗi dự án, nhóm rút ra ba kinh nghiệm thực tế:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Tách riêng dữ liệu hiển thị tạm và trạng thái máy chủ xác nhận:} Ngay từ đầu cần tránh để giao diện tự cập nhật trước số dư vàng, gỗ trước khi máy chủ xử lý xong giao dịch. Nếu gộp chung hai trạng thái này, hệ thống rất dễ bị lệch tài nguyên hoặc lẫn dữ liệu khi người dùng đổi tài khoản.
+    \item \textbf{Viết kiểm thử đơn vị sớm cho các thuật toán xử lý:} Những sai lệch nhỏ ở lịch ôn SM-2, cách làm tròn số, đếm ký tự Unicode trong Levenshtein hay mốc chuyển ngày theo múi giờ Việt Nam rất khó nhận ra nếu chỉ bấm thử bằng tay. Kiểm thử sớm ngay lúc viết hàm giúp nhóm sửa lỗi nhanh, không phải dò lại sau khi đã ghép lên giao diện.
+    \item \textbf{Chạy kiểm thử đồng thời trên API và cơ sở dữ liệu thật:} Các lỗi như mở nhiều tab ghi đè trạng thái của nhau hay mạng chập chờn gửi lặp yêu cầu hầu như không xuất hiện khi thao tác bình thường. Chúng chỉ thực sự lộ ra khi nhóm viết kịch bản gửi nhiều yêu cầu cùng lúc thẳng vào API kết nối với MongoDB Replica Set thật.
+\end{enumerate}
+
+\end{document}

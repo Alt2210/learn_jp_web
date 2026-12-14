@@ -1,0 +1,167 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày các nền tảng lý thuyết và thuật toán cốt lõi áp dụng trong Japaneseasy, đồng thời phân tích lý do lựa chọn từng nhóm công nghệ phát triển hệ thống.
+
+\section{Nền tảng lý thuyết}
+\label{section:3.1}
+
+\subsection{Trò chơi hóa trong giáo dục ngôn ngữ}
+\label{subsection:3.1.1}
+
+Trò chơi hóa là cách đưa những yếu tố quen thuộc của trò chơi như điểm thưởng, cấp độ, nhiệm vụ và phản hồi nhanh vào quá trình học để tránh cảm giác nhàm chán. Với người tự học tiếng Nhật --- vốn dễ nản nếu chỉ làm bài tập trắc nghiệm đơn lẻ --- cơ chế này giúp duy trì động lực tốt hơn khi gắn liền với từng chặng học cụ thể. Áp dụng vào sản phẩm, nhóm xây dựng mô hình “học để phát triển trường học”: tài nguyên kiếm được từ bài học và các minigame sẽ dùng trực tiếp để mở rộng khuôn viên, nâng cấp công trình và đón thêm học sinh mới, giúp người học nhìn thấy ngay thành quả của mình.
+
+\subsection{Thuật toán lặp lại ngắt quãng SM-2}
+\label{subsection:3.1.2}
+
+Để lên lịch ôn thẻ ghi nhớ trước thời điểm người học quên kiến thức, hệ thống cài đặt một biến thể tùy chỉnh của thuật toán lặp lại ngắt quãng SuperMemo 2 (SM-2). Trạng thái của mỗi thẻ trước khi ôn gồm bốn tham số $(n, I, EF, L)$ và sau khi đánh giá sẽ được cập nhật thành $(n', I', EF', L')$:
+\begin{itemize}[leftmargin=1.2cm]
+    \item $n, n'$: số lần trả lời đúng liên tiếp trước và sau khi ôn, phản ánh mức độ ghi nhớ thẻ.
+    \item $I, I'$: chu kỳ chờ tới lần ôn hiện tại và lần ôn kế tiếp, tính theo ngày.
+    \item $EF, EF'$: hệ số độ dễ mặc định $2{,}5$, luôn giới hạn trong đoạn $[1{,}3;\; 3{,}0]$, quyết định tốc độ giãn lịch ôn.
+    \item $L, L'$: số lần người học bấm quên thẻ trước và sau khi ôn.
+\end{itemize}
+
+Mọi giá trị chu kỳ mới $I'$ sau khi tính toán đều bị giới hạn tối đa là $365$ ngày. Tùy theo bốn mức tự đánh giá của người học, trạng thái thẻ được cập nhật theo Bảng \ref{tab:sm2_rules}.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Quy tắc cập nhật trạng thái thẻ ghi nhớ theo bốn mức đánh giá SM-2}
+\label{tab:sm2_rules}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{0.95cm}|>{\raggedright\arraybackslash}p{2.55cm}|>{\raggedright\arraybackslash}p{5.1cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+Mức đánh giá & \textbf{$n'$} & \textbf{$EF'$} & \textbf{Chu kỳ mới $I'$ (ngày)} & \textbf{Ghi chú / Hẹn ôn} \\
+\hline
+Quên & $0$ & $EF$ & $0$ & Tăng $L' = L + 1$; hẹn ôn lại sau $1$ giờ. \\
+\hline
+Khó & $0$ & $\max(1{,}3;\; EF - 0{,}15)$ & $\max(1;\; I)$ & Giữ $L' = L$; không giãn chu kỳ, hẹn ôn sau $I'$ ngày. \\
+\hline
+Tốt & $n + 1$ & $EF$ & $1$ nếu $n' = 1$;\newline $3$ nếu $n' = 2$;\newline $\min(365;\; \max(1;\; \operatorname{round}(I \cdot EF)))$ nếu $n' \ge 3$ & Giữ $L' = L$; hẹn ôn sau $I'$ ngày. \\
+\hline
+Dễ & $n + 1$ & $\min(3{,}0;\; EF + 0{,}15)$ & $2$ nếu $n' = 1$;\newline $\min(365;\; \max(2;\; \operatorname{round}(I \cdot (EF' + 0{,}3))))$ nếu $n' \ge 2$ & Giữ $L' = L$; giãn nhanh hơn, hẹn ôn sau $I'$ ngày. \\
+\hline
+\end{tabularx}
+\end{table}
+
+Ngoài ra, khi người học trả lời sai trong trò chơi hoặc bài thi thử, hệ thống tự động đặt lại $n' = 0$, $I' = 0$, tăng số lần quên $L' = L + 1$, hạ hệ số độ dễ theo công thức $EF' = \max(1{,}3;\; EF - 0{,}2)$ và đưa câu hỏi về trạng thái đến hạn ôn ngay lập tức.
+
+\subsection{Hệ thống xếp hạng Elo}
+\label{subsection:3.1.3}
+
+Phân hệ đấu đối kháng trực tuyến dùng hệ thống xếp hạng Elo để đánh giá tương quan năng lực giữa hai người chơi và chọn bậc câu hỏi JLPT tương ứng. Mỗi tài khoản bắt đầu ở mức $R_0 = 1000$ điểm. Với hai người chơi $A$ và $B$ có điểm trước trận là $R_A$ và $R_B$, xác suất kỳ vọng thắng của $A$ được tính bằng:
+\begin{equation}
+E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}}
+\end{equation}
+Gọi $S_A \in \{1;\; 0{,}5;\; 0\}$ lần lượt là kết quả thắng, hòa hoặc thua của $A$. Với hệ số điều chỉnh $K = 32$, mức thay đổi điểm Elo sau trận được tính qua hai bước gồm giá trị chênh lệch thô và bước giới hạn khoảng:
+\begin{equation}
+\begin{gathered}
+\Delta_{\text{thô}} = \operatorname{round}\big(K \cdot (S_A - E_A)\big), \\
+\Delta R_A = \operatorname{clamp}(\Delta_{\text{thô}};\; -R_A;\; R_B), \qquad \Delta R_B = -\Delta R_A
+\end{gathered}
+\end{equation}
+Trong đó, $\operatorname{round}(\cdot)$ là hàm làm tròn về số nguyên gần nhất và $\operatorname{clamp}(v;\; a;\; b)$ là hàm giới hạn giá trị $v$ trong đoạn $[a;\; b]$ nhằm bảo toàn tổng điểm và đảm bảo không có tài khoản nào bị âm điểm. Khi hai người chơi bằng điểm ($R_A = R_B$), xác suất thắng kỳ vọng là $E_A = 0{,}5$; nếu thắng đối thủ có điểm cao hơn, mức điểm cộng sẽ lớn hơn so với khi thắng đối thủ có điểm thấp hơn. Hệ thống chia bảy bậc xếp hạng gắn với năm cấp độ đề thi: Sắt ($\ge 0$, N5), Đồng ($\ge 1100$, N5), Bạc ($\ge 1200$, N4), Vàng ($\ge 1350$, N3), Bạch Kim ($\ge 1500$, N2), Kim Cương ($\ge 1700$, N1) và Thách Đấu ($\ge 1900$, N1).
+
+\subsection{Khoảng cách Levenshtein và phép chiếu bản đồ isometric}
+\label{section:3.1.4}
+
+Khoảng cách Levenshtein đo số phép thêm, xóa hoặc thay thế ký tự tối thiểu cần thực hiện để biến chuỗi người học nhập thành đáp án chuẩn. Ở hoạt động nghe chép chính tả, phép đo này được tính trên mảng ký tự Unicode sau khi chuyển về chữ thường và bỏ khoảng trắng hai đầu. Do người học gõ tiếng Nhật qua bộ gõ IME dễ gõ dư hoặc thiếu một ký tự nhỏ, hệ thống chấp nhận đáp án đúng nếu trùng khớp hoàn toàn hoặc có khoảng cách chỉnh sửa $\le 1$ (chỉ sai lệch tối đa $1$ thao tác sửa ký tự), giúp bỏ qua lỗi gõ nhỏ mà vẫn kiểm tra được đúng mặt chữ.
+
+Trên bản đồ khuôn viên dạng lưới ô vuông với tọa độ $x, y \in [0;\; N]$ (cụ thể $N = 24$ trong hệ thống), mỗi điểm lưới $(x, y)$ được ánh xạ sang tọa độ hiển thị $(X, Y)$ theo góc nhìn isometric trên kích thước bản đồ $(W, H)$ có tỷ lệ $H = W / 1{,}5$ bằng công thức tuyến tính:
+\begin{equation}
+X = \frac{W}{2} + \frac{(x - y)W}{2N}, \qquad Y = 0{,}08\,H + \frac{(x + y)H}{2{,}5\,N}
+\end{equation}
+Các hệ số chuẩn hóa trong công thức giúp trải bản đồ cân đối trên khung hiển thị:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Vì $x - y \in [-N;\; N]$ nên $\frac{(x - y)W}{2N} \in [-W/2;\; W/2]$, giúp tọa độ $X$ trải vừa khít chiều ngang $[0;\; W]$ quanh tâm $W/2$.
+    \item Vì $x + y \in [0;\; 2N]$ nên $\frac{(x + y)H}{2{,}5\,N} \in [0;\; 0{,}8\,H]$; cộng thêm độ dịch $0{,}08\,H$ giúp bản đồ nằm gọn trong khoảng $[0{,}08\,H;\; 0{,}88\,H]$, chừa $8\%$ lề trên và $12\%$ lề dưới cho mái công trình và thanh giao diện.
+\end{itemize}
+
+Ngược lại, khi người học nhấp chuột tại tọa độ $(X, Y)$ để đặt hoặc di chuyển công trình, hệ thống thực hiện phép biến đổi nghịch bằng cách đặt hai đại lượng trung gian:
+\begin{equation}
+u = \frac{2N(X - W/2)}{W}, \qquad v = \frac{2{,}5\,N(Y - 0{,}08\,H)}{H}
+\end{equation}
+Từ đó suy ra tọa độ liên tục trên lưới và áp dụng hàm làm tròn xuống ($\lfloor \cdot \rfloor$) để xác định chính xác chỉ số ô lưới $(i, j)$:
+\begin{equation}
+x = \frac{v + u}{2}, \qquad y = \frac{v - u}{2}, \qquad (i, j) = \big(\lfloor x \rfloor,\; \lfloor y \rfloor\big)
+\end{equation}
+Đường đi của các học sinh trên các ô đã mở và không bị công trình chiếm được tính bằng thuật toán tìm kiếm theo chiều rộng BFS, ưu tiên chọn đích đến là các ô lối đi.
+
+\section{Công nghệ phát triển hệ thống}
+\label{section:3.2}
+
+Việc chọn công nghệ bám sát trực tiếp các yêu cầu kỹ thuật ở Chương 2. Bảng \ref{tab:lua_chon_cong_nghe} tóm tắt các công nghệ sử dụng tương ứng với từng nhóm yêu cầu.
+
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{3.8cm}|>{\raggedright\arraybackslash}p{6.5cm}|}
+\caption{Các công nghệ sử dụng theo yêu cầu hệ thống}
+\label{tab:lua_chon_cong_nghe} \\
+\hline
+\rowcolor{tblhead}
+\textbf{Yêu cầu} & \textbf{Công nghệ sử dụng} & \textbf{Lý do sử dụng} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{tblhead}
+\textbf{Yêu cầu} & \textbf{Công nghệ sử dụng} & \textbf{Lý do sử dụng} \\
+\hline
+\endhead
+\hline
+\multicolumn{3}{|r|}{\textit{(Xem tiếp ở trang sau)}} \\
+\hline
+\endfoot
+\endlastfoot
+Dùng chung luật nghiệp vụ, kiểm tra kiểu & TypeScript 5.9, Zod 4 trong monorepo & Chia sẻ trực tiếp kiểu dữ liệu, schema kiểm tra đầu vào và các thuật toán lõi giữa web và API. \\
+\hline
+Giao diện web đa màn hình, lưu tạm cục bộ & React 19, Vite 8, IndexedDB & Vite khởi động và biên dịch nhanh; React quản lý giao diện linh hoạt; IndexedDB lưu dữ liệu tạm dung lượng lớn bất đồng bộ. \\
+\hline
+Khuôn viên 2D và minigame hành động & Phaser 3.90 & Tích hợp sẵn vòng lặp khung hình, điều khiển camera kéo/zoom và xử lý va chạm cho các minigame hành động. \\
+\hline
+Máy chủ API phân tầng, bảo mật & NestJS 11, Express 5 & Cung cấp kiến trúc module, Dependency Injection và Guard chuẩn hóa, dùng chung ngôn ngữ TypeScript với frontend. \\
+\hline
+Lưu trạng thái trường học linh hoạt, giao dịch & MongoDB 8 Replica Set, Mongoose 8 & Cấu trúc tài liệu phù hợp trực tiếp với đối tượng trường học lồng nhau; Replica Set hỗ trợ giao dịch đa tài liệu ACID và chỉ mục tự hủy TTL. \\
+\hline
+Bảo mật xác thực, tệp riêng tư, chấm Kanji & Argon2id, Cookie/CSRF, Helmet, S3/Multer, Napi Canvas & Argon2id chống tấn công dò mật khẩu phần cứng hiệu quả; cookie chỉ đọc phía máy chủ tránh rò rỉ token qua XSS; thư viện Napi Canvas vẽ mặt nạ Kanji 96$\times$96 trực tiếp trên máy chủ. \\
+\hline
+Kiểm thử đa tầng & Vitest 4, Supertest, Playwright & Vitest tương thích tự nhiên với Vite/ESM và chạy nhanh; Playwright hỗ trợ chạy nhiều phiên trình duyệt song song để kiểm thử đấu xếp hạng. \\
+\hline
+Giải thích câu sai bằng trí tuệ nhân tạo & Google GenAI SDK, Gemini Flash-Lite & Phản hồi nhanh với độ trễ thấp, hỗ trợ cấu hình chỉ dẫn hệ thống và xoay vòng nhiều khóa API khi gặp lỗi quá tải hoặc hết hạn mức. \\
+\hline
+\end{longtable}
+}
+
+\subsection{Công nghệ phía giao diện và đồ họa 2D}
+\label{subsection:3.2.1}
+
+Giao diện của Japaneseasy gồm hai phần: nhóm màn hình nghiệp vụ dạng danh sách, biểu mẫu như bài học, báo cáo, phiếu hỗ trợ, quản trị và phần bản đồ khuôn viên 2D phải giữ nguyên vị trí camera khi người học ra vào phòng chơi. Vì vậy, nhóm tổ chức phần giao diện theo mô hình ứng dụng đơn trang SPA với React 19 và Vite 8, cho phép giữ lớp bản đồ luôn ở trạng thái hoạt động bên dưới ngăn xếp màn hình con.
+
+Trạng thái phiên làm việc, dữ liệu trường học và hàng đợi thao tác chờ được quản lý trực tiếp trong các module trạng thái phía giao diện React. Đối với lưu tạm ngoại tuyến như đã nêu ở Mục \ref{section:2.4}, hệ thống dùng IndexedDB để ghi bất đồng bộ dữ liệu lưu tạm lịch sử phiên học và toàn bộ bản đồ thẻ SM-2 theo từng tài khoản mà không làm chậm luồng giao diện.
+
+Riêng bản đồ khuôn viên 2D và các minigame cần vòng lặp khung hình cùng xử lý va chạm như vượt rào từ vựng, hứng từ được xây dựng trên Phaser 3. Thư viện này cung cấp sẵn hệ thống quản lý đối tượng đồ họa, vòng lặp trò chơi và điều khiển camera kéo/thu phóng bằng chuột ổn định trên trình duyệt.
+
+\subsection{Công nghệ phía máy chủ và cơ sở dữ liệu}
+\label{subsection:3.2.2}
+
+Ở tầng máy chủ, yếu tố ưu tiên hàng đầu là dùng chung được kiểu dữ liệu, thuật toán và luật kiểm tra đầu vào trong gói dùng chung để tránh viết lại cùng một quy tắc ở hai nơi. Trong hệ sinh thái Node.js, nhóm sử dụng NestJS 11 chạy trên nền Express 5. Kiến trúc module, Dependency Injection và cơ chế Guard của NestJS giúp chuẩn hóa bước kiểm tra phiên đăng nhập, chống giả mạo yêu cầu liên trang và phân quyền quản trị ngay từ tầng điều phối.
+
+Về cơ sở dữ liệu, hệ thống dùng MongoDB 8 cấu hình Replica Set. Mô hình tài liệu của MongoDB khớp trực tiếp với cấu trúc phân cấp của dữ liệu trạng thái trường học gồm danh sách công trình, tiến độ phòng học, lịch sử và bản đồ thẻ ôn. Đồng thời, chế độ Replica Set cho phép thực thi giao dịch nhiều tài liệu giữa bảng trường học và bảng thao tác, đảm bảo tính nhất quán dữ liệu khi cập nhật tài nguyên.
+
+\subsection{Công nghệ bảo mật, xử lý tệp và kiểm thử}
+\label{subsection:3.2.3}
+
+Với luồng xác thực, hệ thống băm mật khẩu bằng Argon2id theo chuẩn RFC 9106 để chống dò mật khẩu bằng phần cứng chuyên dụng. Phiên làm việc lưu giá trị băm của token trên máy chủ kèm cookie chỉ đọc phía máy chủ và cơ chế chống CSRF theo khuyến nghị OWASP. Cách làm này hạn chế rủi ro rò rỉ phiên qua lỗi XSS, đồng thời cho phép thu hồi ngay toàn bộ phiên cũ khi người học đổi mật khẩu.
+
+Đối với tệp đính kèm phiếu hỗ trợ, máy chủ tiếp nhận tệp tải lên qua Multer và tách riêng lớp lưu trữ để dễ chuyển đổi giữa đĩa cục bộ khi phát triển và dịch vụ tương thích S3 qua thư viện AWS SDK cho S3 khi triển khai. Riêng tính năng chấm nét chữ Kanji trên lưới 96$\times$96 điểm ảnh được thực hiện trực tiếp bằng thư viện Napi Canvas nhằm đạt tốc độ vẽ nhanh trên máy chủ mà không cần dựng thêm trình duyệt không đầu.
+
+Ở khâu kiểm thử, nhóm sử dụng Vitest kết hợp Supertest nhờ khả năng dùng chung cấu hình ESM/TypeScript với Vite và tốc độ thực thi nhanh khi kiểm thử tích hợp trên MongoDB. Với kiểm thử giao diện đầu cuối, Playwright được dùng để tự động hóa thao tác người dùng và chạy đồng thời nhiều phiên trình duyệt độc lập cho kịch bản hai người chơi đấu xếp hạng.
+
+\subsection{Công nghệ tích hợp trí tuệ nhân tạo tạo sinh}
+\label{subsection:3.2.4}
+
+Để bổ sung tính năng giải thích câu trả lời sai theo ngữ cảnh từng câu hỏi, hệ thống tích hợp mô hình ngôn ngữ lớn Gemini thông qua bộ công cụ Google GenAI SDK ở tầng máy chủ. Phiên bản mô hình gọn nhẹ hướng tới độ trễ thấp được lựa chọn nhằm bảo đảm thời gian phản hồi nhanh ngay khi người học xem lại câu vừa làm hoặc bài thi thử đã nộp.
+
+Thay vì gọi trực tiếp từ trình duyệt, mọi yêu cầu sinh lời giải thích đều đi qua dịch vụ máy chủ để bảo vệ khóa bí mật, đóng khung và làm sạch dữ liệu vào/ra, áp dụng cơ chế xoay vòng nhiều khóa API khi quá tải hoặc hết hạn mức, đồng thời lưu dùng chung các kết quả hợp lệ trong MongoDB.
+
+\end{document}
