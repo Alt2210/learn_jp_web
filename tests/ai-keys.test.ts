@@ -74,7 +74,7 @@ it('reports when every key is out of quota and never logs the keys themselves', 
   ]);
 });
 
-it('classifies failures and reads up to three keys from the environment without duplicates', () => {
+it('classifies failures and reads numbered keys from the environment without duplicates', () => {
   expect(classifyFailure({ status: 429 })).toBe('quota');
   expect(classifyFailure({ name: 'AbortError' })).toBe('timeout');
   expect(classifyFailure({ status: 403 })).toBe('auth');
@@ -84,7 +84,8 @@ it('classifies failures and reads up to three keys from the environment without 
       GEMINI_API_KEY: 'a',
       GEMINI_API_KEY_2: ' b ',
       GEMINI_API_KEY_3: '',
+      GEMINI_API_KEY_4: 'd',
       GEMINI_API_KEYS: 'a, c',
     }),
-  ).toEqual(['a', 'b', 'c']);
+  ).toEqual(['a', 'b', 'd', 'c']);
 });

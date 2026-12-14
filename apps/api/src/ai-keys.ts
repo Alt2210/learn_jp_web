@@ -104,14 +104,10 @@ export function rotatingGenerator(calls: KeyCall[], options: RotationOptions = {
   };
 }
 
-/** Reads GEMINI_API_KEY, GEMINI_API_KEY_2, GEMINI_API_KEY_3 and the comma-separated GEMINI_API_KEYS. */
+/** Reads GEMINI_API_KEY, GEMINI_API_KEY_2 … GEMINI_API_KEY_9 and the comma-separated GEMINI_API_KEYS. */
 export function geminiKeysFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
-  const keys = [
-    env.GEMINI_API_KEY,
-    env.GEMINI_API_KEY_2,
-    env.GEMINI_API_KEY_3,
-    ...(env.GEMINI_API_KEYS ?? '').split(','),
-  ]
+  const numbered = Array.from({ length: 8 }, (_, n) => env['GEMINI_API_KEY_' + (n + 2)]);
+  const keys = [env.GEMINI_API_KEY, ...numbered, ...(env.GEMINI_API_KEYS ?? '').split(',')]
     .map((k) => k?.trim())
     .filter((k): k is string => !!k);
   return [...new Set(keys)];
