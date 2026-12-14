@@ -5,7 +5,10 @@
   "buildCommand": "npm run build:web",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://learn-jp.onrender.com/api/:path*" },
+    {
+      "source": "/api/:path*",
+      "destination": "https://learnjp-demo.eastasia.cloudapp.azure.com/api/:path*"
+    },
     { "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }
   ]
 }
