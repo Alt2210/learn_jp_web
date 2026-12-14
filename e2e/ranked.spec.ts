@@ -39,10 +39,22 @@ test('two players race through timed speed, reading and listening stages', async
   }
 
   try {
+    let reads = 0;
+    let streams = 0;
+    page.on('request', (req) => {
+      const path = new URL(req.url()).pathname;
+      if (path === '/api/ranked') reads++;
+      if (path === '/api/ranked/events') streams++;
+    });
     await Promise.all([
       openRanked(page, leftName, 'rank-a-' + stamp + '@example.test'),
       openRanked(opponent, rightName, 'rank-b-' + stamp + '@example.test'),
     ]);
+    // Wait beyond the previous 1.3 second lobby poll.
+    const initialReads = reads;
+    await page.waitForTimeout(1800);
+    expect(reads).toBe(initialReads);
+    expect(streams).toBe(0);
     await page.getByRole('button', { name: 'Tìm trận', exact: true }).click();
     await expect(page.getByText('Đang tìm đối thủ có Elo gần bạn…')).toBeVisible();
     await page.getByRole('button', { name: 'Hủy tìm trận' }).click();
@@ -53,6 +65,7 @@ test('two players race through timed speed, reading and listening stages', async
     await expect(intro).toContainText('Bắt đầu sau');
     await expect(intro).toContainText('1000 Elo');
     await expect(intro).toContainText(rightName);
+    expect(streams).toBeGreaterThan(0);
     await expect(page.getByText(rightName)).toBeVisible();
     await expect(opponent.getByText(leftName)).toBeVisible();
     const firstQuestion = page.locator('.f-ranked-question h2');

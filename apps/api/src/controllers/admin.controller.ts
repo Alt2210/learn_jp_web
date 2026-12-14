@@ -117,12 +117,14 @@ export class AdminController {
       if (!updated.modifiedCount)
         throw new BadRequestException('Câu hỏi đã thay đổi, hãy tải lại.');
     } else await this.db.questions.create({ _id: id, data: next, active: true });
+    this.game.invalidateBank();
     await this.audit(req, 'question.save', id);
     return next;
   }
   @Delete('questions/:id') async removeQuestion(@Req() req: UserRequest, @Param('id') id: string) {
     requireAdmin(req);
     await this.db.questions.updateOne({ _id: id }, { $set: { active: false } });
+    this.game.invalidateBank();
     await this.audit(req, 'question.deactivate', id);
     return { ok: true };
   }

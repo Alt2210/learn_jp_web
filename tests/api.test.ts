@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import { beforeAll, beforeEach, afterAll, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { readdir, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -7,6 +7,8 @@ import { projectRoot } from '../apps/api/src/paths';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../apps/api/src/app';
 import { Database } from '../apps/api/src/database';
+import { AuthService } from '../apps/api/src/auth';
+import { GameService } from '../apps/api/src/game';
 import { ExplainService } from '../apps/api/src/explain';
 import type { INestApplication } from '@nestjs/common';
 import { dayKey, rankedDailyRewardWins } from '@learnjp/shared';
@@ -43,6 +45,10 @@ beforeAll(async () => {
     .post('/api/auth/register')
     .send({ ...profile, email: 'b@example.test', password: 'secure-password-123' });
   expect(b.status).toBe(201);
+});
+// These cases reuse the same account and run several minutes of play in seconds.
+beforeEach(async () => {
+  await app.get(AuthService).accountLimit.resetKey(userId);
 });
 afterAll(async () => {
   if (db) await db.connection.dropDatabase();
@@ -498,6 +504,49 @@ describe('NestJS với MongoDB replica set thực', () => {
   });
   it('reading the current session repeatedly does not consume authentication write limits', async () => {
     for (let i = 0; i < 55; i++) expect((await agent.get('/api/auth/me')).status).toBe(200);
+  });
+  it('shares the quota across sessions of one account but not other students on the same IP', async () => {
+    const same = request.agent(app.getHttpServer());
+    await same
+      .post('/api/auth/login')
+      .send({ email: 'a@example.test', password: 'secure-password-123' })
+      .expect(201);
+    for (let i = 0; i < 120; i++) await agent.get('/api/school').expect(200);
+    await same.get('/api/auth/me').expect(429);
+    await other.get('/api/school').expect(200);
+  });
+  it('shares a bank load and reloads after both admin writes, without a stale role', async () => {
+    const path = '/api/admin/questions/test-cache';
+    const item = {
+      id: 'test-cache',
+      type: 'multipleChoice',
+      text: 'Test',
+      options: ['a', 'b'],
+      correctOptionIndex: 0,
+      version: 1,
+      skillCategory: 'goi',
+      difficultyLevel: 1,
+    };
+    const start = () => write('/sessions', { activity: 'quiz' }).expect(201);
+    app.get(GameService).invalidateBank();
+    const spy = vi.spyOn(db.questions, 'find');
+    try {
+      await Promise.all([start(), start()]);
+      expect(spy).toHaveBeenCalledTimes(1);
+      await db.users.updateOne({ _id: userId }, { $set: { role: 'admin' } });
+      await agent.put(path).set('x-csrf-token', csrf).send(item).expect(200);
+      await start();
+      expect(spy).toHaveBeenCalledTimes(2);
+      await agent.delete(path).set('x-csrf-token', csrf).expect(200);
+      await start();
+      expect(spy).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+      await db.users.updateOne({ _id: userId }, { $set: { role: 'player' } });
+      await db.questions.deleteOne({ _id: item.id });
+      app.get(GameService).invalidateBank();
+    }
+    await agent.get('/api/admin/stats').expect(403);
   });
   it('học bài, thưởng một lần và không thưởng lại khi học lại', async () => {
     const cat = await db.catalogs.findById('n5').lean();

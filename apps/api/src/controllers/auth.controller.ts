@@ -11,7 +11,6 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import { registerSchema, initialSchool } from '@learnjp/shared';
@@ -59,7 +58,7 @@ export class AuthController {
   @Post('login') async login(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
     const d = credentials.parse(body);
     const u = await this.db.users.findOne({ email: d.email });
-    if (!u || !(await argon2.verify(u.passwordHash, d.password)))
+    if (!u || !(await this.auth.verifyPassword(u.passwordHash, d.password)))
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng.');
     return this.auth.issue(u, res);
   }
@@ -104,7 +103,7 @@ export class AuthController {
   ) {
     const b = z.object({ current: z.string().max(128), password }).parse(body);
     const u = await this.db.users.findById(req.user.id);
-    if (!(await argon2.verify(u.passwordHash, b.current)))
+    if (!(await this.auth.verifyPassword(u.passwordHash, b.current)))
       throw new BadRequestException('Mật khẩu hiện tại không đúng.');
     const passwordHash = await this.auth.passwordHash(b.password);
     await this.db.connection.transaction(async (tx) => {

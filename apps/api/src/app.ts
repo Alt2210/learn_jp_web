@@ -101,6 +101,8 @@ export async function createApp(
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: process.env.NODE_ENV === 'test' ? false : ['log', 'error', 'warn'],
   });
+  // Only enable behind the single Caddy hop that replaces X-Forwarded-For.
+  if (process.env.TRUST_CADDY === '1') app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cookieParser());
   const origins = webOrigins();
@@ -115,11 +117,40 @@ export async function createApp(
     next();
   });
   app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60000,
+      limit: 4800,
+      keyGenerator: () => 'all',
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
     '/api/auth',
     rateLimit({
       windowMs: 15 * 60e3,
+      limit: 150,
+      skipSuccessfulRequests: true,
+      skip: (req) => req.method === 'GET' || req.path === '/logout',
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    ['/api/auth/reset', '/api/auth/forgot', '/api/auth/password'],
+    rateLimit({
+      windowMs: 15 * 60e3,
       limit: 50,
-      skip: (req) => req.method === 'GET',
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    '/api/auth/register',
+    rateLimit({
+      windowMs: 15 * 60e3,
+      limit: 150,
       standardHeaders: true,
       legacyHeaders: false,
     }),
@@ -138,10 +169,6 @@ export async function createApp(
         legacyHeaders: false,
       }),
     );
-  app.use(
-    '/api',
-    rateLimit({ windowMs: 60000, limit: 600, standardHeaders: true, legacyHeaders: false }),
-  );
   app.useGlobalFilters(new Errors());
   await app.init();
   const db = app.get(Database);

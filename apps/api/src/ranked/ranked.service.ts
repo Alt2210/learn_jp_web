@@ -29,6 +29,7 @@ import {
   type RankedStatus,
 } from '@learnjp/shared';
 import type { ClientSession } from 'mongoose';
+import { Subject, filter, interval, map, merge, takeUntil, timer } from 'rxjs';
 import { Database } from '../database';
 import { rankedQuestions, type GradedRankedQuestion } from './question-bank';
 
@@ -243,6 +244,18 @@ function isCorrect(submitted: RankedAnswer, expected: RankedAnswer): boolean {
 @Injectable()
 export class RankedService {
   constructor(@Inject(Database) private readonly db: Database) {}
+  private readonly updates = new Subject<string>();
+
+  // Only signal a change. The guarded status endpoint supplies each player's own view.
+  events(userId: string) {
+    return merge(
+      this.updates.pipe(
+        filter((id) => id === userId),
+        map(() => ({ data: 'refresh' })),
+      ),
+      interval(15000).pipe(map(() => ({ data: 'keepalive' }))),
+    ).pipe(takeUntil(timer(5 * 60000)));
+  }
 
   async history(userId: string): Promise<RankedHistoryEntry[]> {
     await this.status(userId);
@@ -415,7 +428,7 @@ export class RankedService {
       ],
     );
     if (!queued.matchedCount) return this.status(userId);
-    await this.db.connection.transaction(async (tx) => {
+    const paired = await this.db.connection.transaction(async (tx) => {
       const a: Player | null = await this.db.rankedPlayers.findById(userId).session(tx).lean();
       const matchedAt = Date.now();
       if (
@@ -487,7 +500,9 @@ export class RankedService {
         ],
         { session: tx },
       );
+      return b._id;
     });
+    if (paired) this.updates.next(paired);
     return this.status(userId);
   }
 
@@ -507,10 +522,12 @@ export class RankedService {
     token?: string,
   ): Promise<RankedStatus> {
     const receivedAt = Date.now();
+    let opponent: string | undefined;
     await this.db.connection.transaction(async (tx) => {
       const match: Match | null = await this.db.rankedMatches.findById(id).session(tx).lean();
       const player = match?.players.find((entry) => entry.userId === userId);
       if (!match || !player) throw new NotFoundException('Không tìm thấy trận đấu.');
+      opponent = match.players.find((entry) => entry.userId !== userId)?.userId;
       if (match.result) return;
       if (receivedAt >= match.endsAt) {
         await this.settle(match, tx);
@@ -570,6 +587,7 @@ export class RankedService {
         );
       }
     });
+    if (opponent) this.updates.next(opponent);
     return this.status(userId);
   }
 

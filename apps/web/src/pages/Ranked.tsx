@@ -42,6 +42,7 @@ export default function Ranked({ back }: { back: () => void }) {
   const offset = useRef(0);
   const action = useRef(false);
   const poll = useRef<Promise<void> | null>(null);
+  const reschedule = useRef<() => void>(() => {});
 
   function apply(next: RankedStatus) {
     offset.current = next.serverTime - Date.now();
@@ -69,8 +70,19 @@ export default function Ranked({ back }: { back: () => void }) {
   useEffect(() => {
     const controller = new AbortController();
     let nextPoll: ReturnType<typeof setTimeout>;
+    let stream: EventSource | undefined;
+    let running = false;
+    let pending = false;
+    const wake = () => {
+      pending = true;
+      if (!running && !action.current) schedule();
+    };
     const tick = async () => {
-      if (!action.current) {
+      if (controller.signal.aborted || running || action.current) return;
+      pending = false;
+      running = true;
+      let failed = false;
+      try {
         const searching = snapshot.current?.searching;
         poll.current = api<RankedStatus>(searching ? '/ranked/queue/heartbeat' : '/ranked', {
           method: searching ? 'POST' : 'GET',
@@ -83,35 +95,66 @@ export default function Ranked({ back }: { back: () => void }) {
             }
           })
           .catch((error: Error) => {
+            failed = true;
             if (!controller.signal.aborted) setError(error.message);
           });
         await poll.current;
+      } finally {
+        running = false;
+        if (!action.current) schedule(failed);
       }
+    };
+    function schedule(failed = false) {
+      if (controller.signal.aborted) return;
+      clearTimeout(nextPoll);
       const match = snapshot.current?.match;
+      const active = match && !match.result;
+      const searching = snapshot.current?.searching;
+      const hidden = document.hidden && !active;
+      if (hidden || (!searching && !active)) {
+        stream?.close();
+        stream = undefined;
+        if (hidden || (!pending && !failed)) return;
+      } else if (!stream && typeof EventSource !== 'undefined') {
+        stream = new EventSource('/api/ranked/events');
+        stream.onmessage = (event) => {
+          if (event.data === 'refresh') wake();
+        };
+      }
       const phase = match?.phase;
       const time = Date.now() + offset.current;
       const deadlines = [
         match?.startsAt,
         match?.blockedUntil,
+        match?.endsAt,
         phase?.endsAt,
         phase?.kind === 'listening' ? phase.answerOpensAt : undefined,
       ];
       const remaining = Math.min(
-        1300,
+        searching ? 3200 : stream?.readyState === 1 ? 10000 : 1600,
         ...deadlines
           .filter((deadline): deadline is number => typeof deadline === 'number' && deadline > time)
           .map((deadline) => deadline - time + 25),
       );
-      if (!controller.signal.aborted) nextPoll = setTimeout(tick, remaining);
-    };
+      nextPoll = setTimeout(tick, failed ? 4000 : pending ? 50 : remaining);
+    }
+    reschedule.current = schedule;
+    document.addEventListener('visibilitychange', wake);
     void tick();
-    const clock = setInterval(() => setNow(Date.now() + offset.current), 200);
     return () => {
       controller.abort();
+      stream?.close();
+      document.removeEventListener('visibilitychange', wake);
       clearTimeout(nextPoll);
-      clearInterval(clock);
     };
   }, []);
+
+  const needsClock = !!status?.searching || !!(status?.match && !status.match.result);
+  useEffect(() => {
+    if (!needsClock) return;
+    const clock = setInterval(() => setNow(Date.now() + offset.current), 200);
+    return () => clearInterval(clock);
+  }, [needsClock]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -133,6 +176,7 @@ export default function Ranked({ back }: { back: () => void }) {
       setError(error instanceof Error ? error.message : 'Không thể kết nối trận đấu.');
     } finally {
       action.current = false;
+      reschedule.current();
       setBusy(false);
     }
   }

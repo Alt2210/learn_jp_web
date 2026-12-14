@@ -6,8 +6,11 @@ import {
   UnauthorizedException,
   ForbiddenException,
   BadRequestException,
+  HttpException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomBytes, createHash } from 'node:crypto';
+import { rateLimit } from 'express-rate-limit';
 import argon2 from 'argon2';
 import { Database } from './database';
 import type { Request, Response } from 'express';
@@ -24,6 +27,37 @@ export interface UserRequest extends Request {
 @Injectable()
 export class AuthService {
   constructor(@Inject(Database) readonly db: Database) {}
+  private activePasswords = 0;
+  private readonly waiting: (() => void)[] = [];
+
+  readonly accountLimit = rateLimit({
+    windowMs: 60000,
+    limit: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => (req as UserRequest).user.id,
+    handler: (_req, _res, next) =>
+      next(new HttpException('Bạn thao tác quá nhanh. Vui lòng đợi một chút.', 429)),
+  });
+
+  // Keep Argon2 memory bounded. Hand the slot directly to the oldest waiter.
+  private async passwordJob<T>(work: () => Promise<T>) {
+    if (this.activePasswords < 2) this.activePasswords++;
+    else {
+      if (this.waiting.length >= 128) throw new ServiceUnavailableException();
+      await new Promise<void>((resolve) => this.waiting.push(resolve));
+    }
+    try {
+      return await work();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.activePasswords--;
+    }
+  }
+  verifyPassword(hash: string, password: string) {
+    return this.passwordJob(() => argon2.verify(hash, password));
+  }
   async issue(user: any, res: Response) {
     const token = randomBytes(32).toString('hex'),
       csrf = randomBytes(24).toString('hex');
@@ -45,18 +79,28 @@ export class AuthService {
   async authenticate(req: UserRequest) {
     const token = req.cookies?.learnjp_session;
     if (typeof token !== 'string') throw new UnauthorizedException('Vui lòng đăng nhập.');
-    const s = await this.db.sessions
-      .findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } })
-      .lean();
+    const [s] = await this.db.sessions.aggregate([
+      { $match: { tokenHash: hashToken(token), expiresAt: { $gt: new Date() } } },
+      { $project: { csrf: 1, owner: { $toObjectId: '$userId' } } },
+      {
+        $lookup: {
+          from: this.db.users.collection.name,
+          localField: 'owner',
+          foreignField: '_id',
+          pipeline: [{ $project: { email: 1, role: 1 } }],
+          as: 'account',
+        },
+      },
+      { $unwind: '$account' },
+    ]);
     if (!s) throw new UnauthorizedException('Phiên đã hết hạn.');
-    const user = await this.db.users.findById(s.userId).lean();
-    if (!user) throw new UnauthorizedException();
+    const user = s.account;
     req.user = { id: String(user._id), email: user.email, role: user.role };
     req.authSession = s;
     return true;
   }
   async passwordHash(password: string) {
-    return argon2.hash(password, { type: argon2.argon2id });
+    return this.passwordJob(() => argon2.hash(password, { type: argon2.argon2id }));
   }
   async sendReset(email: string) {
     const user = await this.db.users.findOne({ email }).lean();
@@ -102,6 +146,11 @@ export class SessionGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<UserRequest>();
     await this.auth.authenticate(req);
+    await new Promise<void>((resolve, reject) => {
+      this.auth.accountLimit(req, context.switchToHttp().getResponse<Response>(), (error) =>
+        error ? reject(error) : resolve(),
+      );
+    });
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
       req.get('x-csrf-token') !== req.authSession.csrf

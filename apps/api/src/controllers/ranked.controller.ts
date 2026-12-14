@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  Sse,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -48,6 +49,11 @@ export class RankedController {
   @Header('Cache-Control', 'private, no-store')
   status(@Req() req: UserRequest) {
     return this.ranked.status(req.user.id);
+  }
+
+  @Sse('events')
+  events(@Req() req: UserRequest) {
+    return this.ranked.events(req.user.id);
   }
 
   @Get('leaderboard')

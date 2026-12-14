@@ -199,6 +199,28 @@ export function gradeDrawing(answer: unknown, kanji: string) {
 @Injectable()
 export class GameService {
   constructor(@Inject(Database) readonly db: Database) {}
+  private bank?: { expires: number; loading: Promise<Question[]> };
+
+  invalidateBank() {
+    this.bank = undefined;
+  }
+
+  private async activeQuestions() {
+    if (this.bank && Date.now() < this.bank.expires) return this.bank.loading;
+    const loading: Promise<Question[]> = this.db.questions
+      .find({ active: true })
+      .select('data -_id')
+      .lean()
+      .exec()
+      .then((rows: { data: Question }[]) => rows.map((row) => row.data));
+    this.bank = { expires: Date.now() + 60000, loading };
+    try {
+      return await loading;
+    } catch (error) {
+      if (this.bank?.loading === loading) this.invalidateBank();
+      throw error;
+    }
+  }
   async catalog() {
     return (await this.db.catalogs.findById('n5').lean())?.units || [];
   }
@@ -211,9 +233,7 @@ export class GameService {
   ) {
     if (!ACTIVITIES.some((a) => a.id === activity) && !['lesson', 'dictation'].includes(activity))
       throw new BadRequestException('Hoạt động không hợp lệ.');
-    const all: Question[] = (await this.db.questions.find({ active: true }).lean()).map(
-      (x: any) => x.data,
-    );
+    const all: Question[] = activity === 'lesson' ? [] : await this.activeQuestions();
     const filtered = all.filter((q) => q.difficultyLevel <= level);
     const bank = activity === 'exam' || !filtered.length ? all : filtered;
     let questions: PlayQuestion[] = [];
@@ -538,7 +558,7 @@ export class GameService {
       snapshot = changed.school;
     }
     return {
-      ...(await this.get(userId, id)),
+      ...this.publicSession({ ...game, answers, hp }),
       school: snapshot,
       feedback:
         game.activity === 'exam'
