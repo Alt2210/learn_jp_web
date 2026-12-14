@@ -27,6 +27,10 @@ Nếu tên dịch vụ đã bị dùng, chọn tên khác và lấy URL thực s
 - `HOST=0.0.0.0`, `NODE_ENV=production`; Render tự cấp `PORT`.
 - Cấu hình đầy đủ `S3_*` cho bucket riêng tư. Không dùng `.local/uploads` làm nơi
   lưu tệp lâu dài trên filesystem tạm của Render Free.
+- Đặt `GEMINI_API_KEY` (tạo key miễn phí ở Google AI Studio) để bật nút giải thích câu sai
+  bằng AI. Không có key thì nút báo tính năng chưa bật. `GEMINI_MODEL` chọn model;
+  `AI_DAILY_LIMIT` (mặc định 30) giới hạn số lần gọi AI mới của mỗi người mỗi ngày, lời giải
+  đã lưu trong MongoDB không tính lượt. Không đặt key này trên Vercel.
 - Cấu hình `SMTP_*` và `MAIL_FROM` để chức năng đặt lại mật khẩu hoạt động.
   Render Free chặn SMTP trên cổng 25, 465 và 587; cần nhà cung cấp hỗ trợ cổng khác
   hoặc đổi sang dịch vụ gửi thư qua HTTPS, hoặc dùng instance trả phí.

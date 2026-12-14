@@ -12,6 +12,7 @@ import {
   Room,
 } from '../../components/ui';
 import Arena from './Arena';
+import AiExplain from './AiExplain';
 import {
   VerbPrompt,
   DialoguePrompt,
@@ -389,6 +390,13 @@ export default function Game({
                     : feedback.answer}
                 </h2>
                 <p>{feedback.explanation}</p>
+                {!feedback.correct && (
+                  <AiExplain
+                    key={session.id + ':' + (session.index - 1)}
+                    sessionId={session.id}
+                    index={session.index - 1}
+                  />
+                )}
                 <button className="f-submit f-wide" onClick={advance}>
                   {session.index === 8 ? 'Xem kết quả' : 'Câu tiếp theo'}
                 </button>
@@ -774,6 +782,13 @@ export default function Game({
                         <strong>{feedback.correct ? '✓ Chính xác!' : '✗ Chưa đúng!'}</strong>
                         <p>{feedback.explanation}</p>
                         {typeof feedback.answer === 'string' && <p>{feedback.answer}</p>}
+                        {['review', 'lesson'].includes(activity) && !feedback.correct && (
+                          <AiExplain
+                            key={session.id + ':' + (session.index - 1)}
+                            sessionId={session.id}
+                            index={session.index - 1}
+                          />
+                        )}
                         {['review', 'lesson'].includes(activity) && (
                           <GameButton onClick={advance}>
                             {session.index === session.total ? 'XEM KẾT QUẢ' : 'CÂU TIẾP THEO'}
@@ -1027,15 +1042,17 @@ function ExamView({
               </p>
             </Paper>
           )}
-          {result.review
-            ?.filter((r: any) => !r.correct)
-            .map((r: any, i: number) => (
-              <Paper key={i}>
-                <h3>{r.text}</h3>
-                <p>Đáp án: {r.options?.[r.correctIndex]}</p>
-                <p>{r.explanation}</p>
-              </Paper>
-            ))}
+          {result.review?.map(
+            (r: any, i: number) =>
+              !r.correct && (
+                <Paper key={i}>
+                  <h3>{r.text}</h3>
+                  <p>Đáp án: {r.options?.[r.correctIndex]}</p>
+                  <p>{r.explanation}</p>
+                  {session && <AiExplain sessionId={session.id} index={i} />}
+                </Paper>
+              ),
+          )}
           <p>Câu sai hoặc bỏ qua đã được thêm vào sổ ôn tập.</p>
           <button className="f-submit f-wide" onClick={restart}>
             LÀM BÀI THI MỚI

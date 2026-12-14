@@ -23,6 +23,8 @@ export class Database {
   readonly audits;
   readonly rankedPlayers;
   readonly rankedMatches;
+  readonly explanations;
+  readonly aiUsage;
   constructor(@InjectConnection() readonly connection: Connection) {
     const model = (
       name: string,
@@ -138,6 +140,11 @@ export class Database {
       },
       [[{ 'players.userId': 1, endsAt: -1 }, {}]],
     );
+    // AI explanations are shared by every learner who picks the same wrong answer.
+    this.explanations = model('AiExplanation', { _id: String, text: String, sourceId: String });
+    this.aiUsage = model('AiUsage', { _id: String, count: Number, expiresAt: Date }, [
+      [{ expiresAt: 1 }, { expireAfterSeconds: 0 }],
+    ]);
   }
   async init() {
     await Promise.all(
@@ -154,6 +161,8 @@ export class Database {
         this.audits,
         this.rankedPlayers,
         this.rankedMatches,
+        this.explanations,
+        this.aiUsage,
       ].map((m) => m.init()),
     );
   }
