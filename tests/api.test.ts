@@ -777,23 +777,24 @@ describe('NestJS với MongoDB replica set thực', () => {
     await db.explanations.deleteMany({});
     expect((await explain(0)).status).toBe(503);
   });
-  it('keeps exam explanations until submission and caps fresh AI calls per day', async () => {
+  it('gives each account 2 fresh AI explanations in total, then asks for an upgrade', async () => {
     const explainer = app.get(ExplainService);
-    explainer.generate = vi.fn(async () => 'ok');
+    explainer.generate = vi.fn(async (prompt: string) => 'ok ' + prompt.length);
     const game = (await write('/sessions', { activity: 'exam', level: 1 })).body;
     const explain = (index: number) => write('/sessions/' + game.id + '/explain', { index });
     expect((await explain(0)).status).toBe(409);
     await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() });
     await db.aiUsage.deleteMany({});
-    await db.aiUsage.create({
-      _id: userId + ':' + dayKey(new Date()),
-      count: explainer.dailyLimit - 1,
-    });
+    await db.explanations.deleteMany({});
+
+    expect(explainer.freeLimit).toBe(2);
     expect((await explain(0)).status).toBe(201);
-    const limited = await explain(1);
-    expect(limited.status).toBe(429);
-    expect(limited.body.message).toContain('hết lượt');
-    expect((await explain(0)).status).toBe(201);
+    expect((await explain(1)).status).toBe(201);
+    const blocked = await explain(2);
+    expect(blocked.status).toBe(402);
+    expect(blocked.body.message).toContain('nâng cấp gói');
+    expect((await explain(0)).status, 'cached explanations stay free').toBe(201);
+    expect((await db.aiUsage.findById(userId + ':free').lean()).count).toBe(2);
     explainer.generate = null;
   });
   it('đổi mật khẩu thu hồi phiên và đăng nhập lại giữ trường', async () => {

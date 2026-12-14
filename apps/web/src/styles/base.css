@@ -1448,6 +1448,23 @@ progress {
 .f-ai-explain-action {
   margin: 6px 0;
 }
+.f-ai-upgrade {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fffaf0;
+  border: 1px solid #db9d51;
+  text-align: center;
+}
+.f-ai-upgrade img {
+  display: block;
+  width: min(220px, 100%);
+  margin: 8px auto;
+  border-radius: 10px;
+}
+.f-ai-upgrade small {
+  color: #6b6b6b;
+}
 .f-ai-explain-error {
   color: #a4462f;
   font-size: 13px;

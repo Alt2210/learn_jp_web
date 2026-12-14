@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../api';
+import { api, useApp } from '../../api';
 
 const RETRY_DELAY_MS = 2000;
 
@@ -7,7 +7,9 @@ const RETRY_DELAY_MS = 2000;
 export default function AiExplain({ sessionId, index }: { sessionId: string; index: number }) {
   const [text, setText] = useState(''),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [upgrade, setUpgrade] = useState(false);
+  const email = useApp((s) => s.user?.email);
   const request = () =>
     api<{ text: string }>('/sessions/' + sessionId + '/explain', {
       method: 'POST',
@@ -29,11 +31,25 @@ export default function AiExplain({ sessionId, index }: { sessionId: string; ind
       setText(r.text);
     } catch (e: any) {
       setError(e.message);
+      setUpgrade(e.status === 402);
     } finally {
       setBusy(false);
     }
   };
   if (text) return <p className="f-ai-explain">{text}</p>;
+  if (upgrade)
+    return (
+      <div className="f-ai-upgrade">
+        <strong>Nâng cấp gói</strong>
+        <p>{error}</p>
+        <img src="/assets/payment/upgrade-qr.jpg" alt="Mã QR chuyển khoản nâng cấp gói" />
+        {email && (
+          <p>
+            Nội dung chuyển khoản: <b>{email}</b>
+          </p>
+        )}
+      </div>
+    );
   return (
     <div className="f-ai-explain-action">
       <button className="f-text-button" onClick={load} disabled={busy}>

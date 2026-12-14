@@ -32,8 +32,9 @@ Nếu tên dịch vụ đã bị dùng, chọn tên khác và lấy URL thực s
   khác nhau vì hạn mức free tính theo project): khi một key quá `GEMINI_TIMEOUT_MS` (mặc định
   12000 ms), hết hạn mức hoặc lỗi, máy chủ tự chuyển sang key kế tiếp; chỉ có một key thì thử
   lại một lần. Không có key thì nút báo tính năng chưa bật. `GEMINI_MODEL` chọn model;
-  `AI_DAILY_LIMIT` (mặc định 30) giới hạn số lần gọi AI mới của mỗi người mỗi ngày, lời giải
-  đã lưu trong MongoDB không tính lượt. Không đặt key này trên Vercel.
+  `AI_FREE_LIMIT` (mặc định 2) là tổng số lần gọi AI mới của mỗi tài khoản, lời giải đã lưu
+  trong MongoDB không tính lượt. Hết lượt thì web báo cần nâng cấp gói và hiện mã QR
+  `apps/web/public/assets/payment/upgrade-qr.jpg`. Không đặt key này trên Vercel.
 - Cấu hình `SMTP_*` và `MAIL_FROM` để chức năng đặt lại mật khẩu hoạt động.
   Render Free chặn SMTP trên cổng 25, 465 và 587; cần nhà cung cấp hỗ trợ cổng khác
   hoặc đổi sang dịch vụ gửi thư qua HTTPS, hoặc dùng instance trả phí.

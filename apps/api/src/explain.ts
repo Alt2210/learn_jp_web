@@ -8,7 +8,6 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { dayKey } from '@learnjp/shared';
 import { Database } from './database';
 import type { PlayQuestion } from './game';
 import { AllKeysFailedError, geminiKeysFromEnv, rotatingGenerator, type KeyCall } from './ai-keys';
@@ -124,10 +123,16 @@ function geminiCall(apiKey: string, model: string): KeyCall {
   };
 }
 
+function envCount(value: string | undefined, fallback: number) {
+  const n = Number(value);
+  return value?.trim() && Number.isInteger(n) && n >= 0 ? n : fallback;
+}
+
 @Injectable()
 export class ExplainService {
   generate: ExplainGenerator | null;
-  readonly dailyLimit = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 30);
+  /** Fresh AI explanations each account gets in total; cached explanations are always free. */
+  readonly freeLimit = envCount(process.env.AI_FREE_LIMIT, 2);
   constructor(@Inject(Database) private readonly db: Database) {
     const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
     const keys = geminiKeysFromEnv();
@@ -165,17 +170,21 @@ export class ExplainService {
 
     if (!this.generate)
       throw new ServiceUnavailableException('Tính năng giải thích bằng AI chưa được bật.');
-    const usageId = userId + ':' + dayKey(new Date());
+    // A lifetime total per account, so the document has no expiry.
+    const usageId = userId + ':free';
     const usage = await this.db.aiUsage.findOneAndUpdate(
       { _id: usageId },
-      { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(Date.now() + 2 * 86400e3) } },
+      { $inc: { count: 1 } },
       { upsert: true, new: true },
     );
-    if (usage.count > this.dailyLimit)
+    if (usage.count > this.freeLimit) {
+      await this.db.aiUsage.updateOne({ _id: usageId }, { $inc: { count: -1 } });
+      // 402 tells the web app to show the upgrade QR code.
       throw new HttpException(
-        'Bạn đã dùng hết lượt giải thích AI hôm nay. Hãy quay lại ngày mai.',
-        429,
+        `Bạn đã dùng hết ${this.freeLimit} lượt giải thích AI miễn phí. Bạn cần nâng cấp gói để dùng tiếp.`,
+        402,
       );
+    }
 
     let text: string;
     try {
