@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/src/**
+!apps/web/package.json
+!apps/web/public/assets/fonts/NotoSansJP-Regular.ttf
+!packages/shared/package.json
+!packages/shared/tsconfig.json
+!packages/shared/src/**
+**/.env*
+**/*.pem
+**/*.key

@@ -1,0 +1,88 @@
+name: learnjp-demo
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  mongo:
+    <<: *defaults
+    image: mongo:8.0
+    command: [mongod, --replSet, rs0, --bind_ip_all, --wiredTigerCacheSizeGB, '0.5']
+    networks: [database]
+    volumes:
+      - data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try { rs.status() } catch (e) {
+            if (e.code !== 94) throw e;
+            rs.initiate({_id:'rs0', members:[{_id:0, host:'mongo:27017'}]})
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1)
+      interval: 30s
+      start_period: 60s
+      start_interval: 5s
+      timeout: 10s
+      retries: 5
+
+  api:
+    <<: *defaults
+    build:
+      context: ../..
+      dockerfile: infra/azure/Dockerfile
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [default, database]
+    ports:
+      - '127.0.0.1:3001:3001'
+    volumes:
+      - uploads:/app/.local/uploads
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3001'
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
+      MONGODB_URI: mongodb://mongo:27017/learnjp_demo?replicaSet=rs0
+      MONGODB_DB_NAME: learnjp_demo
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 5s
+      timeout: 10s
+      retries: 5
+
+  caddy:
+    <<: *defaults
+    image: caddy:2-alpine
+    profiles: [https]
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  data:
+  uploads:
+  certificates:
