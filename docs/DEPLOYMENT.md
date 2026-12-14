@@ -28,7 +28,10 @@ Nếu tên dịch vụ đã bị dùng, chọn tên khác và lấy URL thực s
 - Cấu hình đầy đủ `S3_*` cho bucket riêng tư. Không dùng `.local/uploads` làm nơi
   lưu tệp lâu dài trên filesystem tạm của Render Free.
 - Đặt `GEMINI_API_KEY` (tạo key miễn phí ở Google AI Studio) để bật nút giải thích câu sai
-  bằng AI. Không có key thì nút báo tính năng chưa bật. `GEMINI_MODEL` chọn model;
+  bằng AI. Có thể thêm `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` (nên tạo ở các project Google
+  khác nhau vì hạn mức free tính theo project): khi một key quá `GEMINI_TIMEOUT_MS` (mặc định
+  12000 ms), hết hạn mức hoặc lỗi, máy chủ tự chuyển sang key kế tiếp; chỉ có một key thì thử
+  lại một lần. Không có key thì nút báo tính năng chưa bật. `GEMINI_MODEL` chọn model;
   `AI_DAILY_LIMIT` (mặc định 30) giới hạn số lần gọi AI mới của mỗi người mỗi ngày, lời giải
   đã lưu trong MongoDB không tính lượt. Không đặt key này trên Vercel.
 - Cấu hình `SMTP_*` và `MAIL_FROM` để chức năng đặt lại mật khẩu hoạt động.

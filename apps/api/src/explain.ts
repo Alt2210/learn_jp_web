@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { dayKey } from '@learnjp/shared';
 import { Database } from './database';
 import type { PlayQuestion } from './game';
+import { AllKeysFailedError, geminiKeysFromEnv, rotatingGenerator, type KeyCall } from './ai-keys';
 
 /** Turns a prompt into an explanation. Replaced in tests so no request leaves the machine. */
 export type ExplainGenerator = (prompt: string) => Promise<string>;
@@ -43,10 +44,10 @@ export function buildExplainPrompt(q: PlayQuestion, userAnswer: unknown): string
   return lines.filter(Boolean).join('\n');
 }
 
-function geminiGenerator(apiKey: string, model: string): ExplainGenerator {
+function geminiCall(apiKey: string, model: string): KeyCall {
   // The SDK ships as an ES module; the API compiles to CommonJS, so load it with import().
   const client = import('@google/genai').then(({ GoogleGenAI }) => new GoogleGenAI({ apiKey }));
-  return async (prompt) => {
+  return async (prompt, signal) => {
     const ai = await client;
     const response = await ai.models.generateContent({
       model,
@@ -56,9 +57,12 @@ function geminiGenerator(apiKey: string, model: string): ExplainGenerator {
         // Room for any built-in reasoning plus a ~120-word answer. Thinking settings are left to
         // the model's default because newer Gemini models reject some thinkingConfig values.
         maxOutputTokens: 2048,
+        abortSignal: signal,
+        // Fail fast so rotatingGenerator can move to the next key instead of the SDK backing off.
+        httpOptions: { retryOptions: { attempts: 1 } },
       },
     });
-    return response.text?.trim() ?? '';
+    return response.text ?? '';
   };
 }
 
@@ -67,9 +71,16 @@ export class ExplainService {
   generate: ExplainGenerator | null;
   readonly dailyLimit = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 30);
   constructor(@Inject(Database) private readonly db: Database) {
-    const key = process.env.GEMINI_API_KEY?.trim();
-    this.generate = key
-      ? geminiGenerator(key, process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite')
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+    const keys = geminiKeysFromEnv();
+    this.generate = keys.length
+      ? rotatingGenerator(
+          keys.map((key) => geminiCall(key, model)),
+          {
+            timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || undefined,
+            log: (message) => console.warn('explain', message),
+          },
+        )
       : null;
   }
 
@@ -113,9 +124,9 @@ export class ExplainService {
       text = await this.generate(prompt);
     } catch (e: any) {
       await this.db.aiUsage.updateOne({ _id: usageId }, { $inc: { count: -1 } });
-      if (e?.status === 429)
-        throw new HttpException('AI đang quá tải. Hãy thử lại sau ít phút.', 429);
-      console.error('explain', e?.name, e?.status, e?.message);
+      if (e instanceof AllKeysFailedError && e.quota)
+        throw new ServiceUnavailableException('AI đang hết hạn mức. Hãy thử lại sau ít phút.');
+      console.error('explain', e?.name, e?.message);
       throw new ServiceUnavailableException('Chưa lấy được giải thích. Hãy thử lại.');
     }
     if (!text) {
