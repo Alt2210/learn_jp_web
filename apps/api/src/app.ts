@@ -10,6 +10,7 @@ import { Database } from './database';
 import { AuthService, SessionGuard } from './auth';
 import { GameService } from './game';
 import { FileService } from './files';
+import { ExplainService } from './explain';
 import { AuthController } from './controllers/auth.controller';
 import { GameController } from './controllers/game.controller';
 import { AdminController } from './controllers/admin.controller';
@@ -86,7 +87,15 @@ export async function createApp(
       SchoolVisitsController,
       RankedController,
     ],
-    providers: [Database, AuthService, SessionGuard, GameService, FileService, RankedService],
+    providers: [
+      Database,
+      AuthService,
+      SessionGuard,
+      GameService,
+      FileService,
+      RankedService,
+      ExplainService,
+    ],
   })
   class AppModule {}
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

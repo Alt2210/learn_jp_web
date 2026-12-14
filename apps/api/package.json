@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@learnjp/shared": "*",
     "@nestjs/common": "^11.1.8",
     "@nestjs/core": "^11.1.8",

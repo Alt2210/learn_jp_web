@@ -1435,6 +1435,40 @@ progress {
   font-size: 14px;
   margin: 8px 0;
 }
+.f-ai-explain {
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffffb0;
+  border-left: 3px solid #658359;
+}
+.f-ai-explain-action {
+  margin: 6px 0;
+}
+.f-ai-upgrade {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fffaf0;
+  border: 1px solid #db9d51;
+  text-align: center;
+}
+.f-ai-upgrade img {
+  display: block;
+  width: min(220px, 100%);
+  margin: 8px auto;
+  border-radius: 10px;
+}
+.f-ai-upgrade small {
+  color: #6b6b6b;
+}
+.f-ai-explain-error {
+  color: #a4462f;
+  font-size: 13px;
+}
 .f-speaker {
   background: #a8ccd160;
   color: #547e86;

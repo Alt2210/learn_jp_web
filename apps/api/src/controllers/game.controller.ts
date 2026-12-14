@@ -16,6 +16,7 @@ import { rateReview, dayKey, ACTION_SCHEMA, applyAction, Unit } from '@learnjp/s
 import { Database } from '../database';
 import { SessionGuard, UserRequest } from '../auth';
 import { GameService } from '../game';
+import { ExplainService } from '../explain';
 import { idSchema } from './validation';
 const op = z.object({ operationId: z.string().regex(/^[\w-]{8,100}$/) });
 @Controller('api')
@@ -24,6 +25,7 @@ export class GameController {
   constructor(
     @Inject(Database) readonly db: Database,
     @Inject(GameService) readonly game: GameService,
+    @Inject(ExplainService) readonly explainer: ExplainService,
   ) {}
   @Get('school') school(@Req() req: UserRequest) {
     return this.db.school(req.user.id);
@@ -113,6 +115,14 @@ export class GameController {
       })
       .parse(body);
     return this.game.answer(req.user.id, idSchema.parse(id), b.index, b.answer);
+  }
+  @Post('sessions/:id/explain') explain(
+    @Req() req: UserRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const { index } = z.object({ index: z.number().int().min(0).max(100) }).parse(body);
+    return this.explainer.explain(req.user.id, idSchema.parse(id), index);
   }
   @Post('sessions/:id/finish') finish(
     @Req() req: UserRequest,

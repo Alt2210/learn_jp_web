@@ -7,6 +7,7 @@ import { projectRoot } from '../apps/api/src/paths';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../apps/api/src/app';
 import { Database } from '../apps/api/src/database';
+import { ExplainService } from '../apps/api/src/explain';
 import type { INestApplication } from '@nestjs/common';
 import { dayKey, rankedDailyRewardWins } from '@learnjp/shared';
 let app: INestApplication,
@@ -738,6 +739,63 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(finished.body.school.answerStats).toEqual((before as any).answerStats);
     await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() });
     expect((await db.school(userId)).study!.todayCount).toBe(before.study!.todayCount + 25);
+  });
+  it('explains a wrong answer with AI once, then serves every repeat from the shared cache', async () => {
+    const explainer = app.get(ExplainService);
+    const generate = vi.fn(async (prompt: string) => 'Giải thích: ' + prompt.length);
+    explainer.generate = generate;
+    const s = (await write('/sessions', { activity: 'quiz', level: 1 })).body;
+    const doc = await db.games.findById(s.id).lean();
+    const q = doc.questions[0];
+    expect(typeof q.answer).toBe('number');
+    const wrong = (q.answer + 1) % q.public.options.length;
+    const otherCsrf = (await other.get('/api/auth/me')).body.csrf;
+    const explain = (index: number, as = agent, token = csrf) =>
+      as
+        .post('/api/sessions/' + s.id + '/explain')
+        .set('x-csrf-token', token)
+        .send({ index });
+
+    expect((await explain(0)).status).toBe(400);
+    await write('/sessions/' + s.id + '/answer', { index: 0, answer: wrong });
+    const first = await explain(0);
+    expect(first.status, first.text).toBe(201);
+    expect(first.body.text).toMatch(/^Giải thích/);
+    const prompt = generate.mock.calls[0][0];
+    expect(prompt).toContain('<dap_an_dung>' + q.public.options[q.answer] + '</dap_an_dung>');
+    expect(prompt).toContain(
+      '<nguoi_hoc_tra_loi>' + q.public.options[wrong] + '</nguoi_hoc_tra_loi>',
+    );
+    expect((await explain(0)).body).toEqual(first.body);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect((await explain(0, other, otherCsrf)).status).toBe(404);
+
+    await write('/sessions/' + s.id + '/answer', { index: 1, answer: doc.questions[1].answer });
+    expect((await explain(1)).status).toBe(400);
+
+    explainer.generate = null;
+    await db.explanations.deleteMany({});
+    expect((await explain(0)).status).toBe(503);
+  });
+  it('gives each account 2 fresh AI explanations in total, then asks for an upgrade', async () => {
+    const explainer = app.get(ExplainService);
+    explainer.generate = vi.fn(async (prompt: string) => 'ok ' + prompt.length);
+    const game = (await write('/sessions', { activity: 'exam', level: 1 })).body;
+    const explain = (index: number) => write('/sessions/' + game.id + '/explain', { index });
+    expect((await explain(0)).status).toBe(409);
+    await write('/sessions/' + game.id + '/finish', { operationId: randomUUID() });
+    await db.aiUsage.deleteMany({});
+    await db.explanations.deleteMany({});
+
+    expect(explainer.freeLimit).toBe(2);
+    expect((await explain(0)).status).toBe(201);
+    expect((await explain(1)).status).toBe(201);
+    const blocked = await explain(2);
+    expect(blocked.status).toBe(402);
+    expect(blocked.body.message).toContain('nâng cấp gói');
+    expect((await explain(0)).status, 'cached explanations stay free').toBe(201);
+    expect((await db.aiUsage.findById(userId + ':free').lean()).count).toBe(2);
+    explainer.generate = null;
   });
   it('đổi mật khẩu thu hồi phiên và đăng nhập lại giữ trường', async () => {
     const r = await write('/auth/password', {
