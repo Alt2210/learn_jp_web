@@ -17,7 +17,10 @@ WORKDIR /app
 COPY --from=build /app/ ./
 COPY scripts/ranked-listening*.json scripts/
 COPY apps/web/public/assets/fonts/NotoSansJP-Regular.ttf apps/web/public/assets/fonts/
-RUN mkdir -p .local/uploads && chown node:node .local/uploads
+RUN chmod -R a+rX packages/shared scripts apps/web/public/assets/fonts \
+    && chmod a+r package.json apps/api/package.json \
+    && mkdir -p .local/uploads && chown node:node .local/uploads
 USER node
 WORKDIR /app/apps/api
+RUN node -e "require('@learnjp/shared'); require('./dist/app')"
 CMD ["node", "dist/main.js"]
