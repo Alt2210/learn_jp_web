@@ -66,6 +66,38 @@ export interface RankedHistoryEntry {
   result: RankedResult;
 }
 
+export const rankedSkillNames = {
+  vocabulary: 'Từ vựng',
+  kanji: 'Chữ Hán',
+  grammar: 'Ngữ pháp',
+  reading: 'Đọc hiểu',
+  listening: 'Nghe hiểu',
+} as const;
+
+export type RankedSkill = keyof typeof rankedSkillNames;
+export type RankedSkillCounts = Record<RankedSkill, { correct: number; answered: number }>;
+
+export function emptyRankedSkillCounts(): RankedSkillCounts {
+  return {
+    vocabulary: { correct: 0, answered: 0 },
+    kanji: { correct: 0, answered: 0 },
+    grammar: { correct: 0, answered: 0 },
+    reading: { correct: 0, answered: 0 },
+    listening: { correct: 0, answered: 0 },
+  };
+}
+
+export const rankedProgressLimit = 30;
+
+export interface RankedProgressMatch {
+  id: string;
+  endedAt: number;
+  level: JlptLevel;
+  eloBefore: number;
+  eloAfter: number;
+  skills: RankedSkillCounts;
+}
+
 export interface RankedMatchView {
   id: string;
   level: JlptLevel;

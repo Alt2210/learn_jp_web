@@ -68,6 +68,12 @@ export class RankedController {
     return this.ranked.history(req.user.id);
   }
 
+  @Get('progress')
+  @Header('Cache-Control', 'private, no-store')
+  progress(@Req() req: UserRequest) {
+    return this.ranked.progress(req.user.id);
+  }
+
   @Post('queue')
   @Header('Cache-Control', 'private, no-store')
   join(@Req() req: UserRequest) {

@@ -142,6 +142,19 @@ test('two players race through timed speed, reading and listening stages', async
     await page.getByRole('button', { name: 'Quay lại sảnh', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Kết quả trận' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Tiến bộ', exact: true }).click();
+    await expect(page.getByRole('img', { name: /Biểu đồ Elo theo trận/ })).toBeVisible();
+    const radar = page.getByRole('img', { name: 'Biểu đồ ngũ giác kỹ năng xếp hạng' });
+    await expect(radar).toBeVisible();
+    await expect(radar.locator('text').filter({ hasText: 'Chữ Hán' })).toContainText('0%');
+    await page.getByText('Số câu đúng theo kỹ năng', { exact: true }).click();
+    await expect(
+      page.locator('.f-ranked-skill-list li').filter({ hasText: 'Từ vựng' }),
+    ).toContainText('Chưa có dữ liệu');
+    await expect(
+      page.locator('.f-ranked-skill-list li').filter({ hasText: 'Nghe hiểu' }),
+    ).toContainText('/2 đúng');
+    await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
     await page.getByRole('button', { name: 'Lịch sử đấu' }).click();
     await expect(page.getByRole('heading', { name: 'Lịch sử đấu' })).toBeVisible();
     await expect(page.getByText(rightName, { exact: false })).toBeVisible();

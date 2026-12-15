@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { JlptLevel, RankedAnswer, RankedQuestion } from '@learnjp/shared';
+import type { JlptLevel, RankedAnswer, RankedQuestion, RankedSkill } from '@learnjp/shared';
 import { rapidTranslations } from './rapid-questions';
 import { extraListening, extraReading } from './comprehension-bank';
 
@@ -457,6 +457,30 @@ function weightedPair<T>(original: T[], extra: T[], progress: number): T[] {
     const index = pool.findIndex(({ weight }) => (draw -= weight) < 0);
     return pool.splice(index, 1)[0].item;
   });
+}
+
+export function rankedSkillForQuestion(
+  level: JlptLevel,
+  question: RankedQuestion,
+): RankedSkill | null {
+  switch (question.kind) {
+    case 'reading-kana':
+      return 'kanji';
+    case 'arrange':
+      return 'grammar';
+    case 'reading':
+    case 'listening':
+      return question.kind;
+    case 'meaning': {
+      // Saved decks use the same question kind for choosing a word or sentence meaning.
+      const hasPrompt = ([prompt]: [string, ...string[]]) => prompt === question.prompt;
+      if (bank[level].grammar.some(hasPrompt)) return 'grammar';
+      if (bank[level].meaning.some(hasPrompt)) return 'vocabulary';
+      if (rapidTranslations[level].some((group) => group.some(hasPrompt)))
+        return question.prompt.endsWith('。') ? 'grammar' : 'vocabulary';
+      return null;
+    }
+  }
 }
 
 export function rankedQuestions(

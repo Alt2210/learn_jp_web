@@ -2,6 +2,181 @@
   text-align: center;
 }
 
+.f-ranked-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.f-ranked-progress-card {
+  min-width: 0;
+}
+
+.f-ranked-progress-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.f-ranked-progress-card > p {
+  margin: 6px 0 12px;
+}
+
+.f-ranked-progress-heading,
+.f-ranked-elo-detail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.f-ranked-progress-heading select {
+  padding: 4px 8px;
+  border: 1px solid #aa925c;
+  border-radius: 8px;
+  background: #fff8e5;
+  color: inherit;
+  font: inherit;
+}
+
+.f-ranked-elo-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font:
+    13px system-ui,
+    sans-serif;
+  fill: #594324;
+}
+
+.f-ranked-elo-grid {
+  stroke: #d7c69c;
+}
+
+.f-ranked-elo-line {
+  fill: none;
+  stroke: #426340;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.f-ranked-elo-point {
+  fill: #426340;
+  stroke: #fff8e5;
+  stroke-width: 2;
+}
+
+.f-ranked-progress-card input[type='range'] {
+  width: 100%;
+  margin: 10px 0;
+  accent-color: #426340;
+}
+
+.f-ranked-elo-detail {
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+
+.f-ranked-radar {
+  display: block;
+  width: min(100%, 400px);
+  margin: 0 auto;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  fill: #594324;
+}
+
+.f-ranked-radar-grid {
+  fill: none;
+  stroke: #c8b48a;
+}
+
+.f-ranked-radar-value {
+  fill: #1d6189;
+}
+
+.f-ranked-radar-recent {
+  fill: #2196f34d;
+  stroke: #1d74ad;
+  stroke-width: 2;
+}
+
+.f-ranked-radar-recent circle {
+  fill: #1d74ad;
+}
+
+.f-ranked-radar-earlier {
+  fill: none;
+  stroke: #92561c;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.f-ranked-radar-earlier circle {
+  fill: #fff8e5;
+  stroke-dasharray: none;
+}
+
+.f-ranked-radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 0.875rem;
+}
+
+.f-ranked-radar-legend span::before {
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  border-top: 2px solid #1d74ad;
+  vertical-align: middle;
+  content: '';
+}
+
+.f-ranked-radar-legend .f-ranked-radar-legend-earlier::before {
+  border-top: 2px dashed #92561c;
+}
+
+.f-ranked-skill-details {
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+
+.f-ranked-skill-details summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.f-ranked-skill-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-ranked-skill-list li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f6ebce;
+}
+
+.f-ranked-skill-list span,
+.f-ranked-skill-list small {
+  color: #594324;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 700px) {
+  .f-ranked-progress {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .f-ranked-intro {
   position: relative;
   isolation: isolate;

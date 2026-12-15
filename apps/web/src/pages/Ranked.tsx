@@ -15,6 +15,7 @@ import { GameButton, Icon, Paper, Room } from '../components/ui';
 import { RankedLeaderboardDialog, RankedRules, rankIcon } from './RankedInfo';
 import RankedReview from './RankedReview';
 import RankedHistory from './RankedHistory';
+import RankedProgress from './RankedProgress';
 import './ranked.css';
 
 export default function Ranked({ back }: { back: () => void }) {
@@ -35,6 +36,7 @@ export default function Ranked({ back }: { back: () => void }) {
   const [showLastResult, setShowLastResult] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [historicalReview, setHistoricalReview] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<RankedMatchView['lastAnswer']>();
   const refreshedMatch = useRef<string | undefined>(undefined);
@@ -211,6 +213,7 @@ export default function Ranked({ back }: { back: () => void }) {
   function roomBack() {
     if (historicalReview) setHistoricalReview(null);
     else if (historyOpen) setHistoryOpen(false);
+    else if (progressOpen) setProgressOpen(false);
     else if (showingResult) {
       if (reviewing) setReviewing(false);
       else returnToLobby();
@@ -224,17 +227,20 @@ export default function Ranked({ back }: { back: () => void }) {
           ? 'Xem lại bài làm'
           : historyOpen
             ? 'Lịch sử đấu'
-            : showingResult
-              ? 'Kết quả trận'
-              : 'Đấu xếp hạng'
+            : progressOpen
+              ? 'Tiến bộ xếp hạng'
+              : showingResult
+                ? 'Kết quả trận'
+                : 'Đấu xếp hạng'
       }
       scene="office"
       back={roomBack}
-      width={760}
+      width={progressOpen ? 960 : 760}
       actions={
         !playing &&
         !showingResult &&
-        !historyOpen && (
+        !historyOpen &&
+        !progressOpen && (
           <button
             className="f-ranked-help"
             type="button"
@@ -288,6 +294,8 @@ export default function Ranked({ back }: { back: () => void }) {
         <RankedReview key={historicalReview} id={historicalReview} backToLobby={returnToLobby} />
       ) : historyOpen ? (
         <RankedHistory openReview={setHistoricalReview} />
+      ) : progressOpen ? (
+        <RankedProgress key={userId} />
       ) : showingResult ? (
         reviewing ? (
           <RankedReview key={finished.id} id={finished.id} backToLobby={returnToLobby} />
@@ -332,13 +340,18 @@ export default function Ranked({ back }: { back: () => void }) {
               Bảng xếp hạng
             </GameButton>
             {!status.searching && (
-              <GameButton
-                color="#e9dda9"
-                icon="history_rounded"
-                onClick={() => setHistoryOpen(true)}
-              >
-                Lịch sử đấu
-              </GameButton>
+              <>
+                <GameButton
+                  color="#e9dda9"
+                  icon="history_rounded"
+                  onClick={() => setHistoryOpen(true)}
+                >
+                  Lịch sử đấu
+                </GameButton>
+                <GameButton color="#cfe2b4" icon="show_chart" onClick={() => setProgressOpen(true)}>
+                  Tiến bộ
+                </GameButton>
+              </>
             )}
             {finished && (
               <GameButton color="#e9dda9" onClick={() => setShowLastResult(true)}>

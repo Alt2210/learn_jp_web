@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   dayKey,
+  emptyRankedSkillCounts,
   rankForElo,
   rankedAudioMs,
   rankedDurationMs,
@@ -9,6 +10,7 @@ import {
   rankedDailyRewardWins,
   rankedWinReward,
   rankedLeaderboardPageSize,
+  rankedProgressLimit,
   rankedListeningMs,
   rankedReadingMs,
   rankedSectionBreakMs,
@@ -22,6 +24,7 @@ import {
   type RankedResult,
   type RankedMatchView,
   type RankedPhase,
+  type RankedProgressMatch,
   type RankedReviewItem,
   type RankedScore,
   type RankedSection,
@@ -31,7 +34,11 @@ import {
 import type { ClientSession } from 'mongoose';
 import { Subject, filter, interval, map, merge, takeUntil, timer } from 'rxjs';
 import { Database } from '../database';
-import { rankedQuestions, type GradedRankedQuestion } from './question-bank';
+import {
+  rankedQuestions,
+  rankedSkillForQuestion,
+  type GradedRankedQuestion,
+} from './question-bank';
 
 const heartbeatMs = 15_000;
 
@@ -255,6 +262,36 @@ export class RankedService {
       ),
       interval(15000).pipe(map(() => ({ data: 'keepalive' }))),
     ).pipe(takeUntil(timer(5 * 60000)));
+  }
+
+  async progress(userId: string): Promise<RankedProgressMatch[]> {
+    await this.status(userId);
+    const matches: Match[] = await this.db.rankedMatches
+      .find({ 'players.userId': userId, 'result.changes': { $exists: true } })
+      .select('_id endsAt level players questions result.changes')
+      .sort({ endsAt: -1, _id: -1 })
+      .limit(rankedProgressLimit)
+      .lean();
+    return matches.reverse().map((match) => {
+      const index = match.players.findIndex((player) => player.userId === userId);
+      const player = match.players[index];
+      const skills = emptyRankedSkillCounts();
+      for (const response of player.responses ?? []) {
+        const item = match.questions[response.index];
+        const skill = item ? rankedSkillForQuestion(match.level, item.question) : null;
+        if (!skill) continue;
+        skills[skill].answered++;
+        if (response.correct) skills[skill].correct++;
+      }
+      return {
+        id: match._id,
+        endedAt: match.endsAt,
+        level: match.level,
+        eloBefore: player.elo,
+        eloAfter: player.elo + (match.result?.changes[index] ?? 0),
+        skills,
+      };
+    });
   }
 
   async history(userId: string): Promise<RankedHistoryEntry[]> {
