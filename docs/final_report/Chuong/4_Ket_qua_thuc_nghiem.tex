@@ -1,0 +1,546 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày kiến trúc hệ thống, thiết kế giao diện, lớp dịch vụ và cơ sở dữ liệu MongoDB của Japaneseasy, cùng kết quả xây dựng mã nguồn, kiểm thử và mô hình triển khai.
+
+\section{Thiết kế kiến trúc}
+\label{section:4.1}
+
+\subsection{Lựa chọn kiến trúc phần mềm}
+\label{subsection:4.1.1}
+
+Japaneseasy sử dụng kiến trúc Client--Server phân tầng trên nền monorepo, dùng chung phần logic nghiệp vụ. Khác với mô hình để giao diện tự tính thưởng rồi ghi trực tiếp dữ liệu, hệ thống áp dụng nguyên tắc xử lý tập trung tại máy chủ. Phía trình duyệt chỉ hiển thị giao diện, ghi nhận thao tác và lưu tạm dữ liệu phục vụ chế độ đọc ngoại tuyến. Phía máy chủ nắm toàn quyền kiểm tra đầu vào, chấm điểm, cập nhật tài nguyên và tổng kết trận đấu.
+
+Hệ thống được tách thành ba phần trong cùng một monorepo:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Gói dùng chung:} Chứa các phần dùng chung giữa giao diện và máy chủ, chia theo bốn nhóm chức năng gồm kiểu dữ liệu và kiểm tra đầu vào; danh mục và luật vận hành trường học; quy tắc đấu xếp hạng; cùng các thuật toán lõi SM-2, Levenshtein, chiếu bản đồ 2D và tìm đường BFS.
+    \item \textbf{Máy chủ dịch vụ:} Xây dựng trên NestJS và tổ chức theo ba tầng rõ ràng gồm tầng điều phối tiếp nhận HTTP, kiểm tra tham số, áp dụng bộ kiểm tra quyền; tầng dịch vụ xử lý nghiệp vụ; và tầng truy cập cơ sở dữ liệu.
+    \item \textbf{Ứng dụng giao diện:} Xây dựng trên React và chia thành bốn lớp gồm tầng giao tiếp mạng, tầng quản lý trạng thái ứng dụng, tầng lưu tạm cục bộ bằng IndexedDB và tầng hiển thị giao diện. Thành phần điều phối gốc luôn giữ bản đồ khuôn viên Phaser hoạt động ở lớp nền bên dưới các màn hình con, giúp bảo toàn góc nhìn camera khi người học vào phòng chơi rồi quay lại.
+\end{itemize}
+Cơ chế đồng bộ chống lặp và kiến trúc đấu xếp hạng được phân tích chi tiết ở Mục \ref{section:5.1} và Mục \ref{section:5.2} của Chương 5.
+
+\subsection{Thiết kế tổng quan}
+\label{subsection:4.1.2}
+
+Quan hệ phụ thuộc giữa các gói đi theo một chiều duy nhất: cả tầng giao diện web và tầng máy chủ API đều phụ thuộc vào gói dùng chung, nhưng hoàn toàn tách biệt mã nguồn với nhau và chỉ giao tiếp qua giao thức HTTP và định dạng JSON. Bên trong gói dùng chung, các thành phần liên kết trực tiếp từ nguồn định nghĩa gốc thay vì đi qua điểm gom xuất chung nhằm tránh lỗi phụ thuộc vòng tròn.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/package_diagram.png}
+    \caption{Biểu đồ phụ thuộc gói tổng quan của Japaneseasy}
+    \label{fig:package_diagram}
+\end{figure}
+
+\subsection{Thiết kế chi tiết gói}
+\label{subsection:4.1.3}
+
+Ở phía máy chủ, cấu trúc thành phần chia theo vai trò xử lý:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Nhóm điều phối tuyến:} Gồm 7 bộ điều phối tách theo tài nguyên gồm xác thực người dùng, phiên học và trường học, đấu xếp hạng, ghé thăm trường, phiếu hỗ trợ, quản trị hệ thống và kiểm tra trạng thái hoạt động.
+    \item \textbf{Nhóm dịch vụ và dữ liệu:} Các bộ điều phối không truy vấn phức tạp trực tiếp mà chuyển tiếp yêu cầu sang các lớp dịch vụ xác thực, trò chơi, xếp hạng, xử lý tệp và thực thi giao dịch qua lớp quản lý cơ sở dữ liệu.
+    \item \textbf{Phân hệ đấu xếp hạng:} Tách riêng dịch vụ điều phối trận đấu cùng các ngân hàng câu hỏi tốc độ, đọc hiểu và nghe hiểu theo từng cấp độ JLPT.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/package_detail_api.png}
+    \caption{Thiết kế chi tiết gói máy chủ}
+    \label{fig:package_detail_api}
+\end{figure}
+
+Ở phía giao diện, các thành phần hiển thị được tổ chức theo ba nhóm chức năng:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Điều phối và hiển thị khuôn viên:} Thành phần điều phối giao diện chính cùng bộ quản lý ngăn xếp điều hướng và lớp đồ họa Phaser dựng địa hình, công trình và học sinh.
+    \item \textbf{Lõi trò chơi và quản trị:} Khung chạy minigame, hiển thị câu hỏi đa dạng cùng giao diện quản trị và biên tập bài học.
+    \item \textbf{Các màn hình độc lập:} Tách riêng từng trang chức năng gồm đăng nhập, học tập, minigame, văn phòng, báo cáo, đấu xếp hạng và ghé thăm trường.
+\end{itemize}
+Mọi yêu cầu mạng từ giao diện đều đi qua tầng gọi API thống nhất có gắn sẵn mã chống giả mạo CSRF.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/package_detail_web.png}
+    \caption{Thiết kế chi tiết gói giao diện}
+    \label{fig:package_detail_web}
+\end{figure}
+
+\section{Thiết kế chi tiết}
+\label{section:4.2}
+
+\subsection{Thiết kế giao diện}
+\label{subsection:4.2.1}
+
+Giao diện Japaneseasy được thiết kế tối ưu cho trình duyệt máy tính từ 1366$\times$640 px trở lên với thanh điều hướng và bảng điều khiển rộng rãi. Bảng màu sử dụng tông gỗ ấm, nền kem nhạt kết hợp màu nhấn vàng hổ phách và xanh lam. Hệ thống nhúng sẵn bộ phông chữ cục bộ gồm Noto Sans cho tiếng Việt, Noto Sans JP cho tiếng Nhật và Material Icons cho biểu tượng.
+
+Quy ước tương tác thống nhất trên toàn ứng dụng gồm ba điểm:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Khung khuôn viên liên tục:} Màn hình chính luôn hiển thị bản đồ Phaser cùng thanh tài nguyên gồm vàng, gỗ, tri thức, cấp trường, thanh điều hướng các phân hệ và thông báo phản hồi nhanh.
+    \item \textbf{Phòng chơi và bài học dạng ngăn xếp:} Khi vào phòng chơi hoặc bài học, màn hình mới mở đè lên lớp khuôn viên với nút tạm dừng/thoát nhất quán, kèm thanh HP, bộ đếm câu và phần giải thích sau mỗi lần trả lời.
+    \item \textbf{Trạng thái ngoại tuyến an toàn:} Khi mất kết nối máy chủ, giao diện hiện thanh thông báo chế độ chỉ đọc từ dữ liệu lưu tạm cục bộ và khóa các nút làm thay đổi tài nguyên cho đến khi kết nối lại.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/wireframe/hinh4.4.png}
+    \caption{Bản thiết kế khung giao diện khuôn viên và điều hướng chính}
+    \label{fig:ui_design_campus}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/wireframe/hinh4.5.png}
+    \caption{Bản thiết kế khung giao diện màn hình chơi minigame}
+    \label{fig:ui_design_game}
+\end{figure}
+
+\subsection{Thiết kế lớp}
+\label{subsection:4.2.2}
+
+Hệ thống máy chủ được thiết kế theo mô hình dịch vụ phi trạng thái kết hợp tiêm phụ thuộc của NestJS: toàn bộ dữ liệu và kết nối tới 12 tập hợp dữ liệu MongoDB được tập trung trong lớp quản lý cơ sở dữ liệu dùng chung, còn các lớp dịch vụ nghiệp vụ như xác thực, trò chơi và đấu xếp hạng chỉ nắm giữ tham chiếu tới lớp cơ sở dữ liệu này thay vì tự lưu trạng thái người dùng trên bộ nhớ tạm. Thiết kế này bảo đảm tính nhất quán khi xử lý đồng thời nhiều yêu cầu và thuận tiện khi mở rộng. Bảng \ref{tab:thiet_ke_lop} và Hình \ref{fig:class_diagram_core} mô tả các lớp chủ đạo phía máy chủ cùng vai trò, thuộc tính và thao tác chính.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả thuộc tính và thao tác các lớp chủ đạo phía máy chủ}
+\label{tab:thiet_ke_lop}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.35cm}|>{\raggedright\arraybackslash}p{3.85cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+\textbf{Lớp} & \textbf{Thuộc tính / Tham chiếu dữ liệu} & \textbf{Nhiệm vụ và thao tác chính} \\
+\hline
+\texttt{Database} & Quản lý kết nối cơ sở dữ liệu và tham chiếu tới 12 tập dữ liệu hệ thống gồm người dùng, trường học, phiên đăng nhập, thao tác, phiên chơi, câu hỏi, lộ trình, phiếu hỗ trợ, đặt lại mật khẩu, nhật ký quản trị, người chơi xếp hạng và trận đấu. & Khởi tạo các chỉ mục duy nhất và chỉ mục tự hủy khi khởi động hệ thống; đọc trạng thái trường học hiện hành; thực thi giao dịch đa tài liệu kèm kiểm tra chống lặp thao tác và khóa lạc quan theo số phiên bản. \\
+\hline
+\texttt{AuthService} & Tham chiếu tới lớp quản lý cơ sở dữ liệu \texttt{Database}. & Cấp phiên đăng nhập kèm mã chống giả mạo CSRF và cookie bảo mật; xác thực phiên cho mỗi yêu cầu; băm mật khẩu bằng Argon2id; tạo và gửi liên kết khôi phục mật khẩu có thời hạn qua email. \\
+\hline
+\texttt{GameService} & Tham chiếu tới lớp quản lý cơ sở dữ liệu \texttt{Database}. & Cung cấp lộ trình bài học JLPT; khởi tạo và khôi phục phiên học, minigame hoặc đề thi thử; chấm từng câu trả lời kể cả nét viết Kanji và trừ HP khi sai; tổng kết sao, thưởng ngày, lịch ôn SM-2 và lịch sử học tập. \\
+\hline
+\texttt{RankedService} & Tham chiếu tới lớp quản lý cơ sở dữ liệu \texttt{Database}. & Đồng bộ trạng thái tìm trận hoặc trận hiện tại và tự động tổng kết trận quá giờ; xử lý tín hiệu duy trì hàng đợi và ghép cặp theo điểm Elo; kiểm tra lượt thi, mã xác thực câu hỏi và chấm điểm; truy xuất lịch sử, bảng xếp hạng và dữ liệu xem lại. \\
+\hline
+\texttt{ExplainService} & Tham chiếu tới lớp quản lý cơ sở dữ liệu \texttt{Database} và bộ gọi mô hình Gemini xoay vòng nhiều khóa. & Kiểm tra tư cách phiên học và bỏ qua dạng vẽ nét Kanji; đóng khung đầu vào và kiểm tra an toàn đầu ra; lưu đệm dùng chung, trừ và hoàn tác lượt miễn phí; điều phối xoay vòng khóa API. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/class_diagram_core.png}
+    \caption{Biểu đồ lớp chi tiết các lớp chủ đạo phía máy chủ}
+    \label{fig:class_diagram_core}
+\end{figure}
+
+Các Hình \ref{fig:seq_school_action}, \ref{fig:seq_game_session}, \ref{fig:seq_ranked_match} và \ref{fig:seq_ai_explain} trình bày biểu đồ trình tự cho bốn luồng xử lý chính: thao tác thay đổi trường học, vòng đời phiên chơi/thi thử, chu trình trận đấu xếp hạng và luồng trợ lý AI giải thích câu trả lời sai.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/seq_school_action.png}
+    \caption{Biểu đồ trình tự luồng thực hiện thao tác trường học}
+    \label{fig:seq_school_action}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/seq_game_session.png}
+    \caption{Biểu đồ trình tự luồng tạo, trả lời và tổng kết thưởng phiên chơi}
+    \label{fig:seq_game_session}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/seq_ranked_match.png}
+    \caption{Biểu đồ trình tự luồng ghép cặp và thi đấu xếp hạng}
+    \label{fig:seq_ranked_match}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/seq_ai_explain.png}
+    \caption{Biểu đồ trình tự luồng trợ lý AI giải thích câu trả lời sai}
+    \label{fig:seq_ai_explain}
+\end{figure}
+
+\subsection{Thiết kế cơ sở dữ liệu}
+\label{subsection:4.2.3}
+
+Cơ sở dữ liệu MongoDB gồm 12 tập dữ liệu được quản lý tập trung ở tầng truy cập dữ liệu máy chủ. Bảng \ref{tab:thiet_ke_csdl} liệt kê các tập dữ liệu, thuộc tính khóa và vai trò lưu trữ tương ứng.
+
+{\footnotesize
+\begin{longtable}{|>{\bfseries\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.1cm}|>{\raggedright\arraybackslash}p{5.4cm}|}
+\caption{Danh sách các tập dữ liệu và chỉ mục trong cơ sở dữ liệu MongoDB}
+\label{tab:thiet_ke_csdl} \\
+\hline
+\rowcolor{tblhead}
+\textbf{Tập dữ liệu} & \textbf{Thuộc tính chính \& Chỉ mục} & \textbf{Vai trò} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{tblhead}
+\textbf{Tập dữ liệu} & \textbf{Thuộc tính chính \& Chỉ mục} & \textbf{Vai trò} \\
+\hline
+\endhead
+\hline
+\multicolumn{3}{|r|}{\textit{(Xem tiếp ở trang sau)}} \\
+\hline
+\endfoot
+\endlastfoot
+\texttt{User} & Địa chỉ email duy nhất, chuỗi băm mật khẩu, vai trò tài khoản. & Lưu thông tin xác thực và phân quyền người dùng hoặc quản trị viên. \\
+\hline
+\texttt{School} & Mã chủ sở hữu duy nhất, dữ liệu trạng thái trường học, số phiên bản, trạng thái cho phép ghé thăm. & Lưu trạng thái trường học kèm số phiên bản kiểm soát đồng thời. \\
+\hline
+\texttt{AuthSession} & Mã băm phiên duy nhất, mã người dùng, mã CSRF, mốc hết hạn tự động hủy. & Lưu phiên đăng nhập 24 giờ, tự động xóa khi hết hạn. \\
+\hline
+\texttt{Operation} & Cặp mã người dùng và mã thao tác duy nhất, mã băm nội dung yêu cầu, kết quả giao dịch. & Lưu bản ghi kết quả giao dịch để chống lặp thao tác trường và phiên chơi. \\
+\hline
+\texttt{GameSession} & Chỉ mục theo người dùng và thời gian tạo; loại hoạt động, cấp độ, đề thi, đáp án, lượng HP, trạng thái và kết quả. & Lưu phiên học, minigame và bài thi thử 25 câu đang chạy hoặc đã hoàn tất. \\
+\hline
+\texttt{Question} & Mã câu hỏi duy nhất, nội dung câu hỏi chuẩn hóa 7 dạng bài, số phiên bản và trạng thái hoạt động. & Ngân hàng câu hỏi hỗ trợ ẩn câu hỏi thay vì xóa cứng và kiểm soát phiên bản biên tập. \\
+\hline
+\texttt{Catalog} & Mã lộ trình, danh sách chặng và bài học JLPT, số phiên bản. & Lưu lộ trình 5 chặng, 10 bài học JLPT và lịch sử phiên bản biên tập. \\
+\hline
+\texttt{Ticket} & Chỉ mục theo chủ sở hữu và thời gian tạo; ràng buộc duy nhất bán phần cho mã thao tác; danh sách tệp đính kèm, phiên bản phản hồi và phiên bản đã đọc. & Lưu phiếu hỗ trợ, tệp đính kèm và đồng bộ trạng thái đã đọc phản hồi mới nhất, chống ghi đè khi quản trị viên trả lời. \\
+\hline
+\texttt{PasswordReset} & Mã băm khôi phục duy nhất, mã người dùng, mốc hết hạn tự hủy sau 30 phút. & Lưu mã đặt lại mật khẩu dùng một lần. \\
+\hline
+\texttt{AuditEvent} & Mã quản trị viên thực hiện, loại hành động, mã đối tượng bị tác động. & Nhật ký thao tác quản trị cho các chỉnh sửa của quản trị viên. \\
+\hline
+\texttt{RankedPlayer} & Mã người chơi, điểm Elo, mốc vào hàng đợi, tín hiệu duy trì, trận hiện tại và gần nhất, giới hạn thưởng ngày; chỉ mục ghép cặp. & Quản lý hồ sơ xếp hạng Elo, trạng thái hàng đợi và giới hạn 3 lượt thưởng ngày. \\
+\hline
+\texttt{RankedMatch} & Mã trận đấu, cấp độ JLPT, khóa xác thực câu hỏi, mốc bắt đầu và kết thúc, bộ đề thi, điểm và kết quả. & Lưu chi tiết trận đấu xếp hạng, đề thi, bài nộp từng vòng thi và kết quả tổng kết Elo. \\
+\hline
+\texttt{AiExplanation} & Mã băm SHA-256 duy nhất từ mã câu hỏi, phiên bản dữ liệu và nội dung gợi ý; lời giải thích và chỉ mục câu hỏi. & Lưu bộ nhớ đệm lời giải thích dùng chung cho mọi người học và tự động làm mới khi câu hỏi tăng phiên bản. \\
+\hline
+\texttt{AiUsage} & Mã người dùng duy nhất và số lượt giải thích mới đã sử dụng. & Theo dõi hạn mức lượt giải thích miễn phí theo tài khoản với cơ chế tăng nguyên tử và hoàn tác khi lỗi. \\
+\hline
+\end{longtable}
+}
+
+Trạng thái chi tiết của mỗi trường học được lưu dưới dạng tài liệu nhúng trong cùng bản ghi trường học để đọc và cập nhật toàn bộ tiến độ của người học trong một giao dịch duy nhất. Dữ liệu bên trong gồm hai nhóm chính: nhóm trạng thái khuôn viên gồm hồ sơ trường, các loại tài nguyên tích lũy, điểm kinh nghiệm, cấp trường cao nhất đã nhận quà, danh sách lô đất, vị trí công trình, cấp độ công trình và danh sách học sinh; và nhóm tiến độ học tập gồm bài đã hoàn thành, số sao cao nhất từng trò chơi, phần thưởng đã nhận, bản đồ thẻ ôn tập SM-2 và lịch sử tối đa 200 phiên gần nhất.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/db_schema.png}
+    \caption{Sơ đồ thực thể liên kết và cấu trúc tài liệu cơ sở dữ liệu MongoDB}
+    \label{fig:db_schema}
+\end{figure}
+
+\section{Xây dựng ứng dụng}
+\label{section:4.3}
+
+\subsection{Thư viện và công cụ sử dụng}
+\label{subsection:4.3.1}
+
+Bảng \ref{tab:cong_cu_thu_vien} liệt kê các ngôn ngữ, thư viện và công cụ chính sử dụng để phát triển dự án.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Danh sách công cụ, ngôn ngữ và thư viện sử dụng trong dự án}
+\label{tab:cong_cu_thu_vien}
+\small
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+\textbf{Mục đích} & \textbf{Công cụ / Thư viện và Phiên bản} \\
+\hline
+Nền tảng chạy \& Ngôn ngữ & Node.js 22.12+ / 24 LTS; TypeScript 5.9.3 \\
+\hline
+Giao diện Web & React 19.2.0; React DOM 19.2.0; Vite 8.0.0 \\
+\hline
+Lưu trữ cục bộ trình duyệt & Thư viện hỗ trợ IndexedDB phiên bản 8.0.3 \\
+\hline
+Đồ họa 2D khuôn viên \& Minigame & Phaser 3.90.0 \\
+\hline
+Khung máy chủ Web \& ORM & NestJS 11.1.8; Express 5.1.0; Mongoose 8.19.0 \\
+\hline
+Cơ sở dữ liệu & MongoDB 8.0.17 (cấu hình Replica Set, WiredTiger) \\
+\hline
+Kiểm tra dữ liệu \& Bảo mật & Zod 4.1.12; Argon2 0.44.0; Helmet 8.1.0; Express Rate Limit 8.2.0; Cookie Parser 1.4.7 \\
+\hline
+Xử lý tệp, Email \& Vẽ Kanji & Multer 2.0.2; AWS SDK S3 3.922.0; Nodemailer 7.0.10; Napi Canvas 0.1.80 \\
+\hline
+Kiểm thử \& Định dạng & Vitest 4.0.0; Supertest 7.1.4; Playwright 1.56.0; MongoDB Memory Server 10.3.0; Prettier 3.9.10 \\
+\hline
+Đóng gói cục bộ \& Môi trường & Docker Compose; PowerShell / TSX 4.20.6 \\
+\hline
+Trợ lý AI giải thích câu sai & Google GenAI SDK 3.9.0 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Kết quả đạt được}
+\label{subsection:4.3.2}
+
+Hệ thống sau khi biên dịch tạo ra đầy đủ các gói thực thi cho gói dùng chung, máy chủ API và giao diện web. Kho tài nguyên tĩnh của giao diện đóng gói sẵn 6 ảnh nền khuôn viên, 8 ảnh nền phòng chơi, 8 huy hiệu cho 7 bậc xếp hạng kèm biểu tượng chung, 50 tệp âm thanh nghe hiểu định dạng WAV cho các cấp N5--N1 và 7 tệp phông chữ kèm giấy phép.
+
+\subsection{Minh họa các chức năng chính}
+\label{subsection:4.3.3}
+
+Các Hình \ref{fig:screen_campus} đến \ref{fig:screen_campus_build} minh họa giao diện web thực tế cho các chức năng chính của hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/4.11.png}
+    \caption{Giao diện khuôn viên trường học 2D bằng Phaser}
+    \label{fig:screen_campus}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/4.12.png}
+    \caption{Phòng chơi minigame}
+    \label{fig:screen_minigames}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/4.13.png}
+    \caption{Sảnh đấu xếp hạng}
+    \label{fig:screen_ranked}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/4.14.png}
+    \caption{Màn hình lộ trình học}
+    \label{fig:screen_learning_path}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/4.15.png}
+    \caption{Màn hình nhiệm vụ}
+    \label{fig:screen_quests}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/ai_explain_result.png}
+    \caption{Giao diện trợ lý AI giải thích chi tiết câu trả lời sai}
+    \label{fig:screen_ai_explain}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/kanji_drawing.png}
+    \caption{Giao diện luyện vẽ nét chữ Kanji}
+    \label{fig:screen_kanji_drawing}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/sm2_review.png}
+    \caption{Giao diện ôn tập thẻ ghi nhớ theo thuật toán SM-2}
+    \label{fig:screen_sm2_review}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/school_visit_readonly.png}
+    \caption{Giao diện ghé thăm khuôn viên trường khác ở chế độ chỉ đọc}
+    \label{fig:screen_school_visit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/ranked_leaderboard.png}
+    \caption{Giao diện bảng xếp hạng Elo và các bậc hạng}
+    \label{fig:screen_ranked_leaderboard}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/support_ticket.png}
+    \caption{Giao diện gửi yêu cầu hỗ trợ kèm tệp đính kèm}
+    \label{fig:screen_support_ticket}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{Hinhve/screen/campus_build_shop.png}
+    \caption{Giao diện xây dựng và trang trí công trình trên khuôn viên}
+    \label{fig:screen_campus_build}
+\end{figure}
+
+\section{Kiểm thử}
+\label{section:4.4}
+
+\subsection{Kiểm thử chức năng tự động}
+\label{subsection:4.4.1}
+
+Hệ thống được kiểm tra qua bốn lớp tự động:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Kiểm tra tĩnh và định dạng:} Lệnh kiểm tra tự động thực hiện kiểm tra kiểu TypeScript trên cả ba phần và rà soát định dạng mã bằng Prettier.
+    \item \textbf{Kiểm thử đơn vị:} Dùng Vitest kiểm tra luật khuôn viên, phần thưởng, thuật toán SM-2, khoảng cách Unicode Levenshtein, phép chiếu bản đồ 2D và tìm đường BFS, mốc chuyển ngày làm mới nhiệm vụ và lượt thưởng theo múi giờ Việt Nam, trạng thái ứng dụng phía trình duyệt và bộ đề đấu xếp hạng.
+    \item \textbf{Kiểm thử tích hợp API thật:} Dùng Supertest chạy trực tiếp trên MongoDB Replica Set để kiểm tra phiên và CSRF, giới hạn tần suất, giao dịch chống lặp và xung đột phiên bản, chấm điểm máy chủ, bảo mật tệp riêng tư và đấu xếp hạng Elo.
+    \item \textbf{Kiểm thử đầu cuối trình duyệt:} Dùng Playwright chạy luồng người dùng thật trên trình duyệt máy tính ở khung nhìn 1366 px, bao gồm đăng ký, học bài, mở và thoát 10 minigame, chế độ ngoại tuyến khi API trả lỗi 503, ghé thăm trường và đấu xếp hạng hai người chơi.
+\end{itemize}
+
+Bảng \ref{tab:ca_kiem_thu} tóm tắt sáu ca kiểm thử đại diện cho các chức năng trọng tâm của hệ thống.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Một số ca kiểm thử tiêu biểu cho các chức năng trọng tâm}
+\label{tab:ca_kiem_thu}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries}p{1.4cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+\textbf{Mã TC} & \textbf{Chức năng} & \textbf{Điều kiện \& Đầu vào} & \textbf{Kết quả mong đợi} \\
+\hline
+TC-01 & Đồng bộ thao tác trường & Gửi đồng thời hai yêu cầu cập nhật trường học với cùng số phiên bản; gửi lại yêu cầu cùng mã thao tác. & Duy nhất một thao tác được ghi; yêu cầu trùng phiên bản trả lỗi 409; gửi trùng mã thao tác trả kết quả cũ không trừ tiền lần hai. \\
+\hline
+TC-02 & Chấm minigame \& Ngưỡng đạt & Nộp câu trả lời đúng/sai ở Vượt rào, Chép chính tả có sai một ký tự Unicode, Đọc hiểu; kết thúc phiên. & Máy chủ giữ bí mật đáp án trước khi nộp; Chép chính tả dung thứ một lỗi Unicode; đạt $\ge 75\%$ nhận sao và thưởng. \\
+\hline
+TC-03 & Khôi phục thi thử & Tạo phiên thi thử 25 câu, tải lại trạng thái phiên từ máy chủ trước và sau khi nộp bài. & Đề thi gồm đủ 25 câu; mốc thời gian hết hạn giữ nguyên sau khi tải lại; 25 thẻ ôn SM-2 chỉ ghi một lần. \\
+\hline
+TC-04 & Đấu xếp hạng Elo & Hai tài khoản vào hàng đợi, nộp câu trong trận kèm mã xác thực câu hỏi, kết thúc trận. & Cả hai nhận cùng bộ đề theo Elo thấp hơn; từ chối nộp sai thời điểm hoặc sai mã xác thực; Elo cập nhật một lần. \\
+\hline
+TC-05 & Ghé thăm trường & Tài khoản B tìm và mở trường A mặc định; sau đó A tắt chế độ cho phép ghé thăm và B mở lại. & Lần đầu B xem được khuôn viên A; sau khi tắt, trường A ẩn khỏi tìm kiếm và yêu cầu mở mới bị từ chối. \\
+\hline
+TC-06 & Giao diện và luồng đầu cuối & Mở ứng dụng bằng Playwright trên trình duyệt máy tính 1366 px; giả lập máy chủ trả lỗi 503. & Mở/thoát đủ 10 minigame; lưu tiến độ qua tải lại trang; đọc được dữ liệu lưu tạm từ IndexedDB khi máy chủ báo lỗi 503. \\
+\hline
+TC-07 & Giải thích câu sai bằng AI & Gửi câu trả lời chứa thẻ đánh lừa chỉ dẫn, câu nhập dài vượt ngưỡng 120 ký tự và cấu hình nhiều khóa API có khóa lỗi. & Chuyển đổi ký tự thẻ đặc biệt và cắt ngắn đầu vào hợp lệ; từ chối đầu ra chứa liên kết hoặc khối mã; chuyển sang khóa kế tiếp mà không lộ khóa bí mật. \\
+\hline
+\end{tabularx}
+\end{table}
+
+Kết quả kiểm chứng tự động ghi nhận qua các lần chạy:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Lần chạy đối chiếu ngày 12/12/2026: kiểm tra kiểu, định dạng mã và đóng gói bản chạy thực tế đều thành công; Vitest đạt \textbf{42/42} ca kiểm thử trên MongoDB Replica Set cục bộ; Playwright đạt \textbf{4/4} bài kiểm tra chính trên trình duyệt Microsoft Edge.
+    \item Sau mốc kiểm chứng ngày 12/12/2026, hệ thống được bổ sung thêm các ca kiểm thử đơn vị và kịch bản kiểm thử đầu cuối cho phân hệ Đấu xếp hạng và Ghé thăm trường; các ca bổ sung này sẽ được chạy nghiệm thu đầy đủ ở lượt kiểm tra tiếp theo trên máy phát triển có MongoDB Replica Set cục bộ.
+    \item Khi tích hợp tính năng trợ lý AI giải thích câu sai, kho mã nguồn được bổ sung thêm hai bộ kiểm thử đơn vị chuyên biệt cho bước đóng khung chống tiêm nhiễm chỉ dẫn, lọc đầu ra, phân tách và xoay vòng nhiều khóa API, thời gian chờ và làm nguội khóa lỗi.
+\end{itemize}
+
+\subsection{Kiểm thử chịu tải trên môi trường triển khai thực tế}
+\label{subsection:4.4.2}
+
+Ngoài các bài kiểm thử chức năng tự động ở máy cục bộ, nhóm tiến hành đo khả năng chịu tải hỗn hợp trực tiếp trên hệ thống triển khai thử từ ngày 15/12/2026 (01:01:50 đến 01:04:50 theo giờ UTC+7). Yêu cầu được phát từ một máy Windows bằng kết nối HTTPS đi qua Vercel, Caddy và máy chủ NestJS tới cơ sở dữ liệu MongoDB 8 đặt trên máy ảo Azure khu vực East Asia (cấu hình 2 vCPU, 3,8 GiB RAM).
+
+\textbf{Kịch bản đo và cách ghi nhận:} Để sát với thói quen sử dụng thực tế, mỗi phút thời điểm bắt đầu của người dùng được rải đều trong khoảng 4,6 giây. Ở mức 300 tài khoản đã đăng nhập, nhóm chia người dùng thành ba nhóm hành vi đồng thời:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Nhóm làm bài (210 người):} Mỗi phút thực hiện trọn một lượt luyện tập 8 câu (tổng cộng 10 yêu cầu cách nhau 6 giây gồm mở bài cấp 1, gửi 8 câu trả lời và nộp kết thúc bài).
+    \item \textbf{Nhóm xem thông tin (60 người):} Gửi 3 yêu cầu mỗi phút, cách nhau 20 giây để xem thông tin trường học và tải danh mục bài học.
+    \item \textbf{Nhóm xếp hạng (30 người):} Gửi 3 yêu cầu mỗi phút, cách nhau 20 giây để kiểm tra phiên hiện tại và mở sảnh đấu xếp hạng.
+\end{itemize}
+
+Tính chung mỗi người tạo trung bình 7,9 yêu cầu mỗi phút. Công cụ đo kiểm tra cả mã phản hồi HTTP lẫn cấu trúc dữ liệu trả về, không gửi lại nếu gặp lỗi, và tự động dừng bài thử khi phát hiện lỗi hoặc có yêu cầu xử lý quá 5 giây (ngưỡng ngắt kết nối là 7 giây).
+
+\textbf{Kết quả tăng tải từng bước:} Trong lượt đo tăng tải trước đó, hệ thống chạy trọn vẹn phút đầu ở cả bốn bậc tải là 100 người (P95 đạt 104 ms), 200 người (P95 đạt 95 ms), 300 người (P95 đạt 112 ms) và phút đầu tiên ở mức 400 người (đạt 3.160/3.160 yêu cầu, P95 tăng lên 226 ms). Tuy nhiên, sang phút tiếp theo ở mức 400 người, bài thử phải dừng sớm ở mức 1.639/1.640 phản hồi hợp lệ do có 1 yêu cầu đã nhận mã HTTP 201 nhưng quá 7 giây vẫn chưa đọc xong dữ liệu, làm P95 của các yêu cầu thành công vọt lên 2.820 ms. Vì chưa đủ căn cứ khẳng định hệ thống chạy ổn định lâu dài ở mức 400 người, nhóm chọn mức \textbf{300 người dùng đồng thời} để kiểm tra lại trong 3 phút liên tiếp.
+
+\textbf{Kết quả đo lại 3 phút ở mức 300 người:} Cả 7.110 yêu cầu gửi đi trong 3 phút đều thành công (tốc độ trung bình 39,5 yêu cầu/giây) và 95\% số yêu cầu hoàn tất trong 152 ms (Bảng \ref{tab:tai_300_phut}). Đối chiếu lại dữ liệu trong MongoDB sau bài đo khớp hoàn toàn với 630 phiên học hoàn thành, 5.040 câu trả lời và 5.670 bản ghi giao dịch (sau đó nhóm đã dọn sạch toàn bộ 300 tài khoản thử và nhóm tài khoản tăng tải).
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Kết quả đo lại theo từng phút ở mức 300 người dùng đồng thời}
+\label{tab:tai_300_phut}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}p{1.75cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.95cm}|}
+\hline
+\rowcolor{tblhead}
+\textbf{Phút} & \textbf{Số người} & \textbf{Đạt / gửi} & \textbf{Lượt/giây} & \textbf{P50 (ms)} & \textbf{P95 (ms)} & \textbf{P99 (ms)} & \textbf{Chậm nhất (ms)} \\
+\hline
+1 & 300 & 2.370 / 2.370 & 39,5 & 65 & 111 & 207 & 350 \\
+\hline
+2 & 300 & 2.370 / 2.370 & 39,5 & 74 & 246 & 629 & 994 \\
+\hline
+3 & 300 & 2.370 / 2.370 & 39,5 & 73 & 141 & 198 & 636 \\
+\hline
+\end{tabularx}
+\end{table}
+
+Trong suốt 3 phút đo ở mức 300 người, thông số máy ảo Azure được lấy mẫu mỗi giây trên cả 2 vCPU và bộ nhớ RAM (Bảng \ref{tab:tai_nguyen_azure}). Mức dùng CPU trung bình giữ ở mức 20,7\% (cao nhất chạm đỉnh 64,8\% ở phút thứ 3) và lượng RAM còn trống luôn duy trì ít nhất 2,23 GiB.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Mức dùng CPU và RAM của máy ảo Azure khi đo ở mức 300 người}
+\label{tab:tai_nguyen_azure}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.1cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+\textbf{Phút} & \textbf{Số mẫu đo} & \textbf{CPU trung bình} & \textbf{CPU cao nhất} & \textbf{RAM còn trống thấp nhất} \\
+\hline
+1 & 59 & 20,9\% & 53,0\% & 2.296 MiB \\
+\hline
+2 & 59 & 20,5\% & 52,3\% & 2.293 MiB \\
+\hline
+3 & 60 & 20,6\% & 64,8\% & 2.280 MiB \\
+\hline
+\end{tabularx}
+\end{table}
+
+Bảng \ref{tab:tai_chi_tiet_thao_tac} thống kê độ trễ chi tiết theo từng loại thao tác trong 3 phút ở mức 300 người (tính từ lúc gửi yêu cầu tới khi đọc hết nội dung phản hồi). Các thao tác phổ biến nhất như gửi đáp án (5.040 lượt) và đọc trường học (450 lượt) đều có độ trễ trung vị lần lượt là 73 ms và 53 ms, còn 95\% lượt gọi đều xong dưới 170 ms (riêng thao tác kiểm tra phiên đạt 312 ms ở mức 95\%).
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Thời gian phản hồi chi tiết theo từng thao tác ở mức 300 người trong 3 phút}
+\label{tab:tai_chi_tiet_thao_tac}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{2.0cm}|}
+\hline
+\rowcolor{tblhead}
+\textbf{Thao tác} & \textbf{Lượt đạt} & \textbf{TB (ms)} & \textbf{P50 (ms)} & \textbf{P95 (ms)} & \textbf{P99 (ms)} & \textbf{Chậm nhất (ms)} \\
+\hline
+Tạo phiên & 630 & 82,4 & 56 & 246 & 652 & 770 \\
+\hline
+Gửi đáp án & 5.040 & 85,2 & 73 & 149 & 296 & 994 \\
+\hline
+Kết thúc bài & 630 & 90,6 & 77 & 166 & 222 & 636 \\
+\hline
+Đọc trường & 450 & 69,6 & 53 & 119 & 611 & 787 \\
+\hline
+Tải danh mục & 180 & 72,1 & 58 & 121 & 327 & 327 \\
+\hline
+Kiểm tra phiên & 90 & 81,6 & 47 & 312 & 664 & 664 \\
+\hline
+Xem sảnh & 90 & 60,7 & 50 & 126 & 239 & 239 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\textbf{Các chỉnh sửa giúp cải thiện sức chịu tải:} Trước khi đạt kết quả trên, hệ thống đã được chỉnh sửa và kiểm chứng nhiều điểm nghẽn cổ chai ở cả tầng ứng dụng lẫn máy chủ trung gian (Bảng \ref{tab:tai_toi_uu}). Trong các bài thử riêng trên máy ảo Azure, trước khi điều chỉnh, 61 người làm bài nhanh từng gặp 10 lỗi 429 trên 610 yêu cầu; sau khi mở rộng ngưỡng gọi chung từ 600 lên 4.800 yêu cầu/phút và lưu tạm ngân hàng câu hỏi trong 60 giây, máy ảo gánh được 300 người gửi 3.000 yêu cầu trong một phút mà không phát sinh lỗi (P95 là 1.987 ms). Cùng với đó, việc đưa xử lý băm mật khẩu Argon2 vào hàng đợi giúp xử lý đủ 100 lượt đăng nhập đồng thời trên máy ảo với P95 là 10.868 ms (thay vì rớt còn 50/100 lượt như trước). Ở tầng trung gian qua Vercel, bài thử 100 người gửi đồng loạt trước đây từng gặp 2 lỗi 502 ở câu thứ tư; sau khi rút ngắn thời gian giữ kết nối rảnh trên Caddy, lượt đo lại đạt 1.000/1.000 yêu cầu thành công với P95 là 1.198 ms.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Các thay đổi đã kiểm chứng giúp nâng cao sức chịu tải}
+\label{tab:tai_toi_uu}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}p{4.3cm}|}
+\hline
+\rowcolor{tblhead}
+\textbf{Hạng mục} & \textbf{Trước khi chỉnh sửa} & \textbf{Sau khi chỉnh sửa} \\
+\hline
+Giới hạn gọi chung mỗi phút & 600 yêu cầu/phút & 4.800 yêu cầu/phút \\
+\hline
+Đăng nhập cùng lúc trên máy ảo & 50/100 lượt thành công & 100/100 lượt thành công \\
+\hline
+Làm bài nhanh trên máy ảo & 60 người không lỗi & Đã đo tới 300 người không lỗi \\
+\hline
+Sảnh chờ khi chưa tìm trận & Hỏi lại định kỳ mỗi 1,3 giây & Dừng hỏi lại định kỳ \\
+\hline
+Đọc ngân hàng câu hỏi & Đọc lại mỗi lần mở bài & Lưu tạm tối đa 60 giây \\
+\hline
+\end{tabularx}
+\end{table}
+
+\textbf{Giới hạn của đợt đo:} Ở mức 300 người, lưu lượng mới sử dụng 49,4\% giới hạn gọi chung của máy chủ (bên cạnh giới hạn riêng 120 yêu cầu/phút cho mỗi tài khoản), nhưng phần hạn mức còn trống này không đảm bảo máy chủ chắc chắn phục vụ thêm được nhiều người hơn. Đợt đo cũng mới mô phỏng từ một máy phát tải với các phiên đăng nhập tạo sẵn, chưa bao gồm chi phí dựng giao diện trên trình duyệt thật, cảnh nhiều người đăng nhập hàng loạt qua Internet, đấu xếp hạng trực tiếp giữa hai người chơi, gọi trợ lý AI dưới tải cao hay chạy liên tục trong thời gian dài.
+
+\section{Triển khai}
+\label{section:4.5}
+
+Trên môi trường phát triển cục bộ, hệ thống cần Node.js 22.12+ và MongoDB 8.0.17 chạy dạng Replica Set một nút. Cơ sở dữ liệu có thể khởi động trực tiếp bằng tập lệnh lưu dữ liệu lâu dài trên ổ đĩa cục bộ hoặc chạy qua container Docker Compose. Khi khởi chạy môi trường phát triển, gói dùng chung được biên dịch trước, máy chủ API lắng nghe ở cổng 3001, còn máy chủ giao diện phát triển chạy ở cổng 5173 và chuyển tiếp các yêu cầu API sang máy chủ.
+
+Ở mô hình triển khai vận hành thực tế, máy chủ web hoặc mạng phân phối nội dung phục vụ trực tiếp các tệp tĩnh của giao diện và chuyển tiếp qua máy chủ trung gian mọi yêu cầu API tới tiến trình máy chủ Node.js. Các biến môi trường bắt buộc gồm chế độ vận hành, tên miền HTTPS chính thức, chuỗi kết nối cụm Replica Set nội bộ, bộ cấu hình gửi thư cho đặt lại mật khẩu và cấu hình lưu trữ đối tượng cho tệp đính kèm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/deployment_diagram.png}
+    \caption{Sơ đồ kiến trúc triển khai hệ thống Japaneseasy}
+    \label{fig:deployment_diagram}
+\end{figure}
+
+\end{document}

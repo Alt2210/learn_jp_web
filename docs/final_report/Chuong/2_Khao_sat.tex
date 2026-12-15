@@ -1,0 +1,405 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này khảo sát các ứng dụng học tiếng Nhật hiện có, phân tích chức năng của Japaneseasy qua biểu đồ use case và quy trình nghiệp vụ, sau đó đặc tả chi tiết các ca sử dụng trọng tâm cùng nhóm yêu cầu phi chức năng.
+
+\section{Khảo sát hiện trạng}
+\label{section:2.1}
+
+Yêu cầu phần mềm được tổng hợp dựa trên nhu cầu thực tế của người tự học JLPT, kết hợp đối chiếu với ba nền tảng phổ biến gồm Duolingo, Anki và Mazii. Bảng \ref{tab:khao_sat_hien_trang} so sánh các hệ thống này theo tám tiêu chí chính.
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.1}
+\caption{So sánh các ứng dụng học tiếng Nhật hiện có với mục tiêu Japaneseasy}
+\label{tab:khao_sat_hien_trang}
+\footnotesize
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{tblhead}
+\textbf{Tiêu chí} & \textbf{Duolingo} & \textbf{Anki} & \textbf{Mazii} & \textbf{Mục tiêu Japaneseasy} \\
+\hline
+Nền tảng truy cập & Web & Desktop, Web & Web & Ứng dụng Web trên trình duyệt máy tính \\
+\hline
+Trò chơi hóa xây dựng thế giới & Không & Không & Hạn chế & Xây dựng khuôn viên trường học tương tác, giữ ổn định góc nhìn \\
+\hline
+Luyện các kỹ năng JLPT tương tác & Mạnh đọc/dịch, yếu viết Kanji & Thẻ hai mặt tự tạo & Đề thi trắc nghiệm, tra cứu & Luyện đủ các kỹ năng qua minigame tương tác và thi thử tính giờ \\
+\hline
+Ôn tập ngắt quãng SM-2 & Có nhưng ẩn tham số & Rất mạnh & Cơ bản & Ôn tập nhiều mức đánh giá và tự động lưu lịch trình \\
+\hline
+Thi đấu xếp hạng đối kháng & Bảng điểm theo tuần & Không & Thi thử xếp hạng tĩnh & Thi đấu đối kháng trực tiếp theo điểm Elo \\
+\hline
+Tương tác xã hội & Theo dõi bạn bè & Chia sẻ bộ thẻ & Cộng đồng hỏi đáp & Ghé thăm khuôn viên trường, bật hoặc tắt ẩn danh \\
+\hline
+Kiểm soát dữ liệu phía máy chủ & Chặt chẽ & Đồng bộ đám mây & Chặt chẽ & Xử lý tập trung với giao dịch MongoDB \\
+\hline
+Quản trị nội dung & Đóng nội bộ & Cộng đồng & Nội bộ & Giao diện quản trị có kiểm soát phiên bản \\
+\hline
+\end{tabularx}
+\end{table}
+
+Từ Bảng \ref{tab:khao_sat_hien_trang}, các sản phẩm hiện có chưa kết hợp đồng thời ba yếu tố: trò chơi mô phỏng gắn với tiến độ học đa kỹ năng, đấu đối kháng trực tiếp theo điểm năng lực và kiến trúc web độc lập do máy chủ kiểm soát toàn bộ tài nguyên.
+
+Dựa trên khảo sát này, Japaneseasy được chia thành sáu nhóm chức năng chính: quản lý tài khoản và hồ sơ trường học; xây dựng khuôn viên trường học và ghé thăm trường khác; học bài JLPT, chơi 10 minigame kỹ năng, ôn thẻ SM-2 và thi thử; đấu xếp hạng trực tuyến và xem bảng xếp hạng Elo; theo dõi báo cáo học tập và gửi phiếu hỗ trợ; quản trị câu hỏi, lộ trình học và xử lý phiếu hỗ trợ.
+
+\section{Tổng quan chức năng}
+\label{section:2.2}
+
+\subsection{Biểu đồ use case tổng quát}
+\label{subsection:2.2.1}
+
+Hệ thống xác định ba tác nhân chính:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Khách chưa đăng nhập:} Người mới truy cập ứng dụng; thực hiện đăng ký tài khoản kèm thông tin trường ban đầu, đăng nhập hoặc yêu cầu đặt lại mật khẩu qua email.
+    \item \textbf{Người học:} Tác nhân chính sau khi đăng nhập, đóng vai hiệu trưởng quản lý trường học trong trò chơi. Người học xây dựng khuôn viên, học bài JLPT, chơi 10 minigame, ôn thẻ SM-2, làm bài thi thử, xem báo cáo kỹ năng, ghé thăm trường khác, đấu xếp hạng Elo và gửi phiếu hỗ trợ.
+    \item \textbf{Quản trị viên:} Tài khoản có quyền quản trị được cấp trên máy chủ; thực hiện xem thống kê tổng quan, biên tập ngân hàng câu hỏi, cập nhật lộ trình bài học JLPT và phản hồi phiếu hỗ trợ.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_tong_quat.png}
+    \caption{Biểu đồ use case tổng quát của hệ thống Japaneseasy}
+    \label{fig:uc_tong_quat}
+\end{figure}
+
+\subsection{Biểu đồ use case phân rã Quản lý tài khoản và hồ sơ}
+\label{subsection:2.2.2}
+
+Nhóm chức năng này hỗ trợ đăng ký tài khoản mới, tạo đồng thời bản ghi người dùng và dữ liệu trường học ban đầu. Sau khi đăng nhập bằng cookie phiên bảo mật, người học có thể đăng xuất, đổi mật khẩu, đặt lại mật khẩu qua liên kết có thời hạn và cập nhật hồ sơ trường gồm tên hiệu trưởng, tên trường, trình độ đầu vào và mục tiêu câu mỗi ngày.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_tai_khoan.png}
+    \caption{Biểu đồ use case phân rã nhóm Quản lý tài khoản và hồ sơ}
+    \label{fig:uc_tai_khoan}
+\end{figure}
+
+\subsection{Biểu đồ use case phân rã Quản lý khuôn viên và ghé thăm trường}
+\label{subsection:2.2.3}
+
+Nhóm chức năng mô phỏng trường học gồm: mở khóa các lô đất liền kề, mua và đặt công trình hoặc đồ trang trí trên bản đồ khuôn viên, di chuyển, xoay hướng và nâng cấp công trình chính gồm Phòng học chính, Thư viện và Sân chơi. Người học cũng nhận thưởng nhiệm vụ ngày, kế hoạch khai giảng, các mốc đón học sinh và quà lên cấp. Ngoài ra, người học có thể bật/tắt chế độ cho phép ghé thăm, tìm kiếm trường theo tên và xem khuôn viên trường khác ở chế độ chỉ đọc.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_khuon_vien.png}
+    \caption{Biểu đồ use case phân rã nhóm Quản lý khuôn viên và ghé thăm trường}
+    \label{fig:uc_khuon_vien}
+\end{figure}
+
+\subsection{Biểu đồ use case phân rã Học tập, Minigame, Ôn tập và Thi thử}
+\label{subsection:2.2.4}
+
+Nhóm chức năng học tập gồm lộ trình 5 chặng với 10 bài học JLPT gồm lý thuyết, ví dụ, nghe mẫu và bài kiểm tra mở khóa tuần tự, cùng 10 minigame luyện năm kỹ năng. Các minigame hỗ trợ chế độ tính thưởng gồm tối đa 3 cấp độ, giới hạn HP và lượt trong ngày: mỗi minigame ở từng cấp độ nhận 100\% thưởng ở lượt đầu, 50\% ở lượt thứ hai và không cộng thêm thưởng từ lượt thứ ba; hoặc chuyển sang chế độ luyện tự do. Bên cạnh đó, người học có thể ôn thẻ ghi nhớ các câu sai theo 4 mức đánh giá của thuật toán SM-2, làm bài thi thử 25 câu trong 25 phút với khả năng khôi phục khi tải lại trang và xem báo cáo thống kê theo kỹ năng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_hoc_tap.png}
+    \caption{Biểu đồ use case phân rã nhóm Học tập, Minigame, Ôn tập và Thi thử}
+    \label{fig:uc_hoc_tap}
+\end{figure}
+
+\subsection{Biểu đồ use case phân rã Đấu xếp hạng theo Elo}
+\label{subsection:2.2.5}
+
+Nhóm chức năng đối kháng trực tuyến cho phép người học vào sảnh xếp hạng để xem bậc hiện tại, điểm Elo và bảng luật chơi. Khi tham gia hàng đợi và được ghép cặp, hai bên thi đấu trực tiếp dùng chung đồng hồ máy chủ qua các vòng tốc độ 30 giây, đọc hiểu 45 giây và nghe hiểu 20 giây mỗi câu. Sau trận, người học có thể xem lại toàn bộ đề thi, đáp án chi tiết, lịch sử 10 trận gần nhất và bảng xếp hạng phân trang toàn hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_ranked.png}
+    \caption{Biểu đồ use case phân rã nhóm Đấu xếp hạng theo Elo}
+    \label{fig:uc_ranked}
+\end{figure}
+
+\subsection{Biểu đồ use case phân rã Hỗ trợ và Quản trị hệ thống}
+\label{subsection:2.2.6}
+
+Ở phân hệ hỗ trợ, người học tạo phiếu yêu cầu theo nhóm sự cố và đính kèm tối đa 5 tệp gồm ảnh, PDF hoặc tệp nhật ký văn bản dung lượng tối đa 10 MiB mỗi tệp. Người học có thể theo dõi danh sách phiếu đã gửi, xem phản hồi và tải lại tệp đính kèm riêng tư của mình. Ở phân hệ quản trị, quản trị viên xem thống kê tổng quan, tạo hoặc chỉnh sửa câu hỏi theo 7 dạng chuẩn, ẩn dữ liệu câu hỏi, biên tập bộ bài học JLPT và phản hồi các phiếu hỗ trợ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/usecase_quan_tri.png}
+    \caption{Biểu đồ use case phân rã nhóm Hỗ trợ và Quản trị}
+    \label{fig:uc_quan_tri}
+\end{figure}
+
+\subsection{Quy trình nghiệp vụ}
+\label{subsection:2.2.7}
+
+Các chức năng trên kết nối thành hai luồng hoạt động chính như minh họa ở Hình \ref{fig:activity_workflow} và Hình \ref{fig:activity_workflow_ranked}:
+
+\textbf{Quy trình 1: Học tập -- Tích lũy tài nguyên -- Phát triển trường học và Đón học sinh.} Khi bắt đầu, người học thực hiện bài học JLPT đầu tiên hoặc chơi minigame để nhận vàng, gỗ, tri thức và điểm kinh nghiệm. Các câu trả lời sai được tự động đưa vào hàng đợi thẻ ôn SM-2. Từ tài nguyên tích lũy, người học mở rộng các lô đất liền kề, mua bồn hoa, ghế gỗ, xây Thư viện, Sân chơi và nâng cấp Phòng học chính. Khi hoàn thành đủ điều kiện về bài học, số sao minigame và công trình qua 5 mốc kế hoạch khai giảng, ba học sinh Aki, Ren và Hana lần lượt xuất hiện trên các lối đi trong khuôn viên.
+
+\textbf{Quy trình 2: Ghép cặp và Thi đấu xếp hạng trực tuyến.} Người học mở phòng đấu xếp hạng và gửi yêu cầu vào hàng đợi kèm tín hiệu duy trì kết nối định kỳ. Máy chủ tìm đối thủ có chênh lệch Elo nằm trong ngưỡng mở rộng dần theo thời gian chờ và tạo trận ở cấp độ JLPT của người có Elo thấp hơn. Sau 5 giây giới thiệu, hai người học thi đấu lần lượt qua các vòng tốc độ, đọc hiểu và nghe hiểu, xen giữa là 5 giây nghỉ hiển thị điểm hai bên. Hết giờ, máy chủ tổng kết kết quả, cập nhật Elo theo hệ số $K=32$, cộng thưởng cho người thắng với tối đa 3 lượt mỗi ngày và lưu dữ liệu xem lại.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/activity_workflow_a.png}
+    \caption{Biểu đồ hoạt động quy trình Học tập -- Nâng cấp trường -- Đón học sinh}
+    \label{fig:activity_workflow}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.76\textheight,keepaspectratio]{Hinhve/Diagram/activity_workflow_b.png}
+    \caption{Biểu đồ hoạt động quy trình Ghép cặp -- Đấu xếp hạng trực tuyến -- Tổng kết Elo và thưởng}
+    \label{fig:activity_workflow_ranked}
+\end{figure}
+
+\section{Đặc tả chức năng}
+\label{section:2.3}
+
+Dưới đây là đặc tả chi tiết cho sáu chức năng trọng tâm của hệ thống Japaneseasy.
+
+\subsection{Đặc tả use case “Thực hiện phiên học hoặc minigame và nhận thưởng”}
+\label{subsection:2.3.1}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Thực hiện phiên học hoặc minigame}
+\label{tab:uc_game_session}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Thực hiện phiên học hoặc minigame và nhận thưởng} \\
+\hline
+Tác nhân chính & Người học đã đăng nhập. \\
+\hline
+Tiền điều kiện & Người học chọn một bài học hoặc một minigame kèm cấp độ từ 1 đến 3 và chế độ chơi. \\
+\hline
+Hậu điều kiện & Phiên chơi được lưu; nếu đạt ngưỡng tối thiểu 75\%, tài nguyên, số sao, nhiệm vụ, thẻ ôn SM-2 và lịch sử được cập nhật. \\
+\hline
+Luồng sự kiện chính &
+1. Trình duyệt gửi yêu cầu tạo phiên kèm loại hoạt động và cấp độ.\newline
+2. Máy chủ chọn bộ câu hỏi, ẩn đáp án đúng và trả về đề kèm HP.\newline
+3. Người học trả lời từng câu; máy chủ chấm điểm và trừ HP nếu sai.\newline
+4. Trình duyệt gửi yêu cầu kết thúc phiên kèm mã định danh thao tác.\newline
+5. Máy chủ tính sao, cộng thưởng theo lượt ngày, cập nhật thẻ SM-2 và lưu kết quả. \\
+\hline
+Luồng phát sinh &
+- \textbf{Luyện tự do:} Không trừ HP, không tính sao và không cộng thưởng.\newline
+- \textbf{Tải lại trang:} Khôi phục phiên đang mở theo mã phiên để làm tiếp.\newline
+- \textbf{Gửi trùng kết thúc:} Máy chủ trả về kết quả cũ theo mã định danh thao tác, không cộng thưởng lần hai. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Xây dựng và nâng cấp công trình trên khuôn viên”}
+\label{subsection:2.3.2}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Xây dựng và nâng cấp công trình trên khuôn viên}
+\label{tab:uc_campus_build}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Xây dựng, di chuyển và nâng cấp công trình trên khuôn viên} \\
+\hline
+Tác nhân chính & Người học. \\
+\hline
+Tiền điều kiện & Người học đang mở màn hình khuôn viên trong trạng thái trực tuyến. \\
+\hline
+Hậu điều kiện & Lô đất, vị trí công trình, cấp công trình, số dư tài nguyên và số phiên bản trường được cập nhật. \\
+\hline
+Luồng sự kiện chính &
+1. Người học chọn mở lô đất, đặt, di chuyển, xoay hoặc nâng cấp công trình.\newline
+2. Trình duyệt kiểm tra sơ bộ điều kiện, vùng chiếm ô và hiển thị bản xem trước.\newline
+3. Khi xác nhận, trình duyệt lưu thao tác chờ theo mã định danh thao tác và gửi kèm số phiên bản hiện tại.\newline
+4. Máy chủ kiểm tra tính hợp lệ dữ liệu, đối chiếu vị trí trên bản đồ, trừ tài nguyên và tăng phiên bản trong giao dịch MongoDB.\newline
+5. Trình duyệt xóa thao tác chờ và cập nhật bản đồ theo dữ liệu trả về. \\
+\hline
+Luồng phát sinh &
+- \textbf{Xung đột phiên bản:} Máy chủ trả lỗi 409; trình duyệt tải lại trạng thái mới nhất.\newline
+- \textbf{Lỗi mạng tạm thời:} Giữ thao tác chờ trong IndexedDB để gửi lại đúng mã thao tác ban đầu.\newline
+- \textbf{Đủ mốc khai giảng:} Hiển thị thông báo đón học sinh Aki, Ren hoặc Hana vào khuôn viên. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Tham gia thi thử JLPT”}
+\label{subsection:2.3.3}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Tham gia thi thử JLPT}
+\label{tab:uc_mock_exam}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Tham gia thi thử JLPT} \\
+\hline
+Tác nhân chính & Người học. \\
+\hline
+Tiền điều kiện & Ngân hàng câu hỏi có đủ ít nhất 5 câu hợp lệ cho mỗi trong 5 kỹ năng JLPT. \\
+\hline
+Hậu điều kiện & Điểm tổng và điểm 5 kỹ năng được lưu vào lịch sử; các câu thi được đưa vào danh sách ôn SM-2 một lần. \\
+\hline
+Luồng sự kiện chính &
+1. Người học yêu cầu tạo phiên thi thử gồm 25 câu trong 25 phút.\newline
+2. Máy chủ sinh đề 5 câu mỗi kỹ năng và đặt mốc thời gian hết hạn.\newline
+3. Trình duyệt lưu mã phiên vào IndexedDB, hiển thị đồng hồ đếm ngược và bảng câu hỏi.\newline
+4. Người học chuyển tự do giữa các câu, sửa đáp án rồi bấm nộp hoặc tự động nộp khi hết giờ.\newline
+5. Máy chủ chấm toàn bộ 25 câu, cộng thưởng, lưu thống kê và trả kết quả. \\
+\hline
+Luồng phát sinh &
+- \textbf{Tải lại trang giữa chừng:} Đọc lại mã phiên từ IndexedDB để khôi phục đề thi và tiếp tục đếm ngược theo mốc thời gian hết hạn cố định.\newline
+- \textbf{Nộp câu quá giờ:} Máy chủ từ chối ghi nhận thêm đáp án và chuyển sang tổng kết bài thi. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Đấu xếp hạng theo Elo”}
+\label{subsection:2.3.4}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Đấu xếp hạng theo Elo}
+\label{tab:uc_ranked_match}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Ghép cặp và thi đấu xếp hạng trực tuyến theo Elo} \\
+\hline
+Tác nhân chính & Hai người học tham gia hàng đợi xếp hạng. \\
+\hline
+Tiền điều kiện & Cả hai đã đăng nhập, không ở trong trận đấu khác và gửi tín hiệu tìm trận hợp lệ. \\
+\hline
+Hậu điều kiện & Trận đấu chỉ tổng kết một lần; điểm Elo hai bên được cập nhật; người thắng nhận thưởng tối đa 3 trận mỗi ngày. \\
+\hline
+Luồng sự kiện chính &
+1. Người học bấm Tìm trận và gửi tín hiệu duy trì vị trí hàng đợi.\newline
+2. Khi tìm được đối thủ phù hợp dải Elo, máy chủ sinh bộ đề theo cấp độ Elo thấp hơn.\newline
+3. Sau 5 giây đếm ngược, hai bên thi lần lượt vòng Tốc độ và Đọc hiểu kèm mã xác thực câu hỏi.\newline
+4. Ở vòng Nghe hiểu, âm thanh phát 15 giây đầu và chỉ mở chọn đáp án trong 5 giây cuối.\newline
+5. Hết giờ, máy chủ phân định thắng thua, cập nhật Elo và lưu lịch sử xem lại. \\
+\hline
+Luồng phát sinh &
+- \textbf{Hủy tìm trận:} Máy chủ xóa trạng thái khỏi hàng đợi khi chưa ghép cặp.\newline
+- \textbf{Mất kết nối tạm thời:} Khi quay lại, trình duyệt đồng bộ vòng thi hiện tại theo đồng hồ máy chủ.\newline
+- \textbf{Không ai trả lời:} Trận xử hòa với mức thay đổi Elo bằng 0 và không phát thưởng. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Ghé thăm khuôn viên trường khác”}
+\label{subsection:2.3.5}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Ghé thăm khuôn viên trường khác}
+\label{tab:uc_school_visit}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Ghé thăm khuôn viên trường khác và cấu hình quyền riêng tư} \\
+\hline
+Tác nhân chính & Người học. \\
+\hline
+Tiền điều kiện & Người học đã đăng nhập; trường đích đang bật chế độ cho phép ghé thăm. \\
+\hline
+Hậu điều kiện & Khách xem được khuôn viên trường đích ở chế độ chỉ đọc hoặc chủ trường cập nhật xong cài đặt riêng tư. \\
+\hline
+Luồng sự kiện chính &
+1. Chủ trường vào Cài đặt trường để bật hoặc tắt quyền cho phép ghé thăm.\newline
+2. Khách tham quan tìm kiếm trường theo tên với phân trang theo con trỏ 20 trường mỗi lượt.\newline
+3. Khách chọn một trường từ danh sách kết quả.\newline
+4. Máy chủ xác minh quyền ghé thăm và trả về dữ liệu hiển thị cơ bản của khuôn viên.\newline
+5. Trình duyệt dựng khuôn viên trường bạn trên Phaser và khóa toàn bộ thao tác chỉnh sửa. \\
+\hline
+Luồng phát sinh &
+- \textbf{Chủ trường tắt quyền ghé thăm:} Trường bị ẩn khỏi kết quả tìm kiếm, yêu cầu truy cập mới bị từ chối và tên trường hiển thị thành “Trường ẩn danh” trên bảng xếp hạng. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Quản trị nội dung và xử lý phiếu hỗ trợ”}
+\label{subsection:2.3.6}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Quản trị nội dung và xử lý phiếu hỗ trợ}
+\label{tab:uc_admin}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Quản lý câu hỏi, lộ trình học JLPT và phản hồi phiếu hỗ trợ} \\
+\hline
+Tác nhân chính & Quản trị viên hệ thống. \\
+\hline
+Tiền điều kiện & Tài khoản có vai trò quản trị và phiên đăng nhập hợp lệ kèm mã CSRF. \\
+\hline
+Hậu điều kiện & Câu hỏi, lộ trình học hoặc phản hồi hỗ trợ được cập nhật tăng phiên bản và ghi nhận nhật ký thao tác quản trị. \\
+\hline
+Luồng sự kiện chính &
+1. Quản trị viên mở bảng điều khiển để xem thống kê tổng quan hệ thống.\newline
+2. Tại mục Câu hỏi, quản trị viên thêm, sửa hoặc ẩn câu hỏi theo 7 dạng chuẩn.\newline
+3. Tại mục Lộ trình học, quản trị viên chỉnh sửa nội dung bài học kèm số phiên bản hiện tại.\newline
+4. Tại mục Hỗ trợ, quản trị viên tải tệp đính kèm và gửi phản hồi kèm số phiên bản phản hồi.\newline
+5. Máy chủ kiểm tra xung đột phiên bản, lưu thay đổi và ghi nhận vào nhật ký thao tác quản trị. \\
+\hline
+Luồng phát sinh &
+- \textbf{Truy cập trái phép:} Tài khoản người học thường bị từ chối với mã lỗi 403.\newline
+- \textbf{Xung đột biên tập:} Từ chối bản lưu sau nếu hai quản trị viên cùng sửa một mục. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Đặc tả use case “Giải thích chi tiết câu trả lời sai bằng AI”}
+\label{subsection:2.3.7}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả use case Giải thích chi tiết câu trả lời sai bằng AI}
+\label{tab:uc_ai_explain}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.5cm}|X|}
+\hline
+\rowcolor{tblhead}
+Tên use case & \textbf{Giải thích chi tiết câu trả lời sai bằng trợ lý AI} \\
+\hline
+Tác nhân chính & Người học. \\
+\hline
+Tiền điều kiện & Người học đã đăng nhập, vừa trả lời sai hoặc bỏ qua một câu hỏi trong bài học, trò chơi tương tác hoặc bài thi thử đã nộp (không áp dụng cho dạng vẽ nét Kanji). \\
+\hline
+Hậu điều kiện & Trình duyệt hiển thị lời giải thích tiếng Việt gồm lý do sai, quy tắc ghi nhớ và ví dụ minh họa; kết quả sinh mới được lưu dùng chung và cập nhật lượt sử dụng của tài khoản. \\
+\hline
+Luồng sự kiện chính &
+1. Tại màn hình báo kết quả sai hoặc xem lại bài thi thử đã nộp, người học chọn nút yêu cầu trợ lý AI giải thích chi tiết.\newline
+2. Máy chủ kiểm tra tư cách phiên làm bài, loại bỏ dạng vẽ nét Kanji và tra cứu bộ nhớ đệm dùng chung theo mã băm nội dung câu hỏi cùng phiên bản dữ liệu.\newline
+3. Nếu kết quả đã tồn tại trong bộ nhớ đệm, máy chủ trả về ngay mà không trừ lượt miễn phí.\newline
+4. Nếu chưa có sẵn, máy chủ kiểm tra hạn mức tài khoản, tăng trước bộ đếm sử dụng rồi gửi dữ liệu đã được đóng khung bảo vệ tới mô hình Gemini qua cơ chế xoay vòng khóa API.\newline
+5. Máy chủ làm sạch nội dung phản hồi, kiểm tra an toàn đầu ra, lưu vào bộ nhớ đệm dùng chung và trả về cho người học. \\
+\hline
+Luồng phát sinh &
+- \textbf{Hết lượt miễn phí:} Máy chủ hoàn tác bộ đếm và trả mã lỗi 402; giao diện hiển thị thẻ hướng dẫn nâng cấp kèm mã QR chuyển khoản và email tài khoản.\newline
+- \textbf{Dạng bài không hỗ trợ hoặc phiên thi chưa nộp:} Máy chủ từ chối yêu cầu với mã lỗi 400.\newline
+- \textbf{Quá tải hoặc lỗi mạng:} Máy chủ thử các khóa API khả dụng rồi hoàn tác bộ đếm nếu vẫn thất bại; trình duyệt tự thử lại một lần sau 2 giây trước khi thông báo lỗi. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Yêu cầu phi chức năng}
+\label{section:2.4}
+
+Bên cạnh các chức năng chính, hệ thống cần đáp ứng bốn nhóm yêu cầu phi chức năng theo chuẩn ISO/IEC 25010:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Tính bảo mật và toàn vẹn dữ liệu:} Mật khẩu được băm bằng Argon2id. Phiên đăng nhập dùng cookie bảo mật chỉ đọc ở phía máy chủ kết hợp cơ chế chống gửi cookie liên trang, bảo vệ chống tấn công giả mạo yêu cầu liên trang CSRF và kiểm tra nguồn gốc yêu cầu. Mọi thao tác cộng/trừ tài nguyên, chấm minigame, thi thử và đấu xếp hạng đều do máy chủ xác nhận qua giao dịch cơ sở dữ liệu. Tệp đính kèm hỗ trợ được kiểm tra phần mở rộng, chữ ký nhị phân và chỉ cho phép chủ sở hữu hoặc quản trị viên tải về.
+    \item \textbf{Độ tin cậy và khả năng phục hồi:} Trạng thái trường học tránh được ghi đè giữa nhiều tab và cộng thưởng trùng lặp khi gửi lại yêu cầu mạng nhờ mã định danh thao tác và số phiên bản. Khi mất kết nối máy chủ, trình duyệt chỉ cho đọc dữ liệu lưu tạm trong IndexedDB và giữ thao tác chờ, không tự cộng tài nguyên cục bộ chưa được xác nhận.
+    \item \textbf{Tính khả dụng và tương thích giao diện:} Giao diện hiển thị ổn định trên màn hình trình duyệt máy tính từ 1366$\times$640 px trở lên. Bản đồ Phaser hỗ trợ kéo, thu phóng bằng chuột và giữ nguyên vị trí camera khuôn viên khi người học vào phòng chơi rồi quay lại.
+    \item \textbf{Khả năng bảo trì và kiểm chứng:} Mã nguồn tách biệt rõ giữa tầng giao diện, dịch vụ API và quy tắc nghiệp vụ dùng chung. Các thuật toán cốt lõi trong gói dùng chung đều có bộ kiểm thử đơn vị tự động nhằm phát hiện sớm sai lệch khi bảo trì.
+\end{enumerate}
+
+\end{document}
