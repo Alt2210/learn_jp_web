@@ -64,6 +64,7 @@ services:
       GEMINI_API_KEY_8: ${GEMINI_API_KEY_8:-}
       GEMINI_API_KEY_9: ${GEMINI_API_KEY_9:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_TIMEOUT_MS: ${GEMINI_TIMEOUT_MS:-12000}
       AI_FREE_LIMIT: ${AI_FREE_LIMIT:-2}
       MONGODB_URI: mongodb://mongo:27017/learnjp_demo?replicaSet=rs0
       MONGODB_DB_NAME: learnjp_demo

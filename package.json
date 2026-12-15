@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm run build -w @learnjp/shared && concurrently -k -n api,web \"npm run dev -w @learnjp/api\" \"npm run dev -w @learnjp/web\"",
     "db:local": "node scripts/mongo-local.mjs",
+    "azure:api": "docker compose --env-file .env -f infra/azure/compose.yaml up -d --build api",
     "build": "npm run build -w @learnjp/shared && npm run build -w @learnjp/api && npm run build -w @learnjp/web",
     "build:api": "npm run build -w @learnjp/shared && npm run build -w @learnjp/api",
     "build:web": "npm run build -w @learnjp/shared && npm run build -w @learnjp/web",

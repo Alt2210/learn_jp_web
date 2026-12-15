@@ -1,5 +1,19 @@
 # Triển khai Learn JP
 
+## API trên Azure với Docker Compose
+
+Trên máy chủ, đặt `.env` cạnh `package.json` ở thư mục gốc. Đặt `WEB_ORIGIN` theo
+địa chỉ HTTPS của web đang chạy và cấu hình `GEMINI_API_KEY`. Có thể thêm
+`GEMINI_API_KEY_2` đến `GEMINI_API_KEY_9`, `GEMINI_MODEL` và `GEMINI_TIMEOUT_MS`.
+Giữ tệp này ngoài Git. Chạy `npm run azure:api` từ thư mục gốc để dựng và khởi động
+API. Nếu máy chủ chỉ có Docker, dùng lệnh tương đương sau.
+
+```sh
+docker compose --env-file .env -f infra/azure/compose.yaml up -d --build api
+```
+
+## Phương án Render
+
 Kiến trúc: Vercel (React/Vite) → proxy `/api` → Render (NestJS) → MongoDB Atlas.
 Các tệp cấu hình này chưa xác nhận dịch vụ đã được tạo hoặc deploy thành công.
 
