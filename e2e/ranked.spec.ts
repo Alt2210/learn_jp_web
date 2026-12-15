@@ -161,6 +161,13 @@ test('two players race through timed speed, reading and listening stages', async
     await expect(page.getByText('Kanji, từ vựng, ngữ pháp', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Xem lại đề' }).click();
     await expect(page.getByRole('article')).toHaveCount(60);
+    await page.route('**/api/ranked/matches/*/explain', (route) =>
+      route.fulfill({
+        json: { text: 'Giải thích câu ' + (route.request().postDataJSON().index + 1) },
+      }),
+    );
+    await reviewed.first().getByRole('button', { name: 'Giải thích chi tiết' }).click();
+    await expect(reviewed.first()).toContainText('Giải thích câu 1');
     await page.reload();
     await page.getByRole('button', { name: 'Đấu xếp hạng', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Tìm trận', exact: true })).toBeVisible();

@@ -166,6 +166,11 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(match.total).toBe(60);
     const endpoint = ranked + '/matches/' + match.id + '/answers';
     const reviewPath = ranked + '/matches/' + match.id + '/review';
+    const explainRanked = (index: number, client = agent, token = csrf) =>
+      client
+        .post(ranked + '/matches/' + match.id + '/explain')
+        .set('x-csrf-token', token)
+        .send({ index });
     const submit = (
       client: typeof agent,
       token: string,
@@ -203,6 +208,7 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect(left.body.match.questionToken).not.toBe(right.body.match.questionToken);
     expect(left.body.match.you).not.toHaveProperty('responses');
     expect((await agent.get(reviewPath)).status).toBe(409);
+    expect((await explainRanked(0)).status).toBe(409);
     expect((await submit(agent, csrf, 0, round.questions[0].answer)).status).toBe(409);
     expect(
       (await submit(agent, csrf, 0, round.questions[0].answer, right.body.match.questionToken))
@@ -349,6 +355,31 @@ describe('NestJS với MongoDB replica set thực', () => {
     expect((await request(app.getHttpServer()).get(reviewPath)).status).toBe(401);
     const review = await agent.get(reviewPath);
     expect(review.status, review.text).toBe(200);
+    const explainer = app.get(ExplainService);
+    const original = explainer.generate;
+    const generate = vi.fn(async (prompt: string) => 'Giải thích ' + prompt.length);
+    explainer.generate = generate;
+    try {
+      expect((await explainRanked(1)).status).toBe(400);
+      expect((await explainRanked(60)).status).toBe(400);
+      const first = await explainRanked(57);
+      expect(first.status, first.text).toBe(201);
+      expect(generate.mock.calls[0][0]).toContain(round.questions[57].question.passage);
+      expect(generate.mock.calls[0][0]).toContain(
+        round.questions[57].question.options[wrongChoice],
+      );
+      expect((await explainRanked(57)).body).toEqual(first.body);
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect((await explainRanked(58, other, otherCsrf)).status).toBe(201);
+      expect(generate.mock.calls[1][0]).toContain('Nội dung bài nghe:');
+      expect(generate.mock.calls[1][0]).toContain('(bỏ qua, không trả lời)');
+      expect((await explainRanked(8, other, otherCsrf)).status).toBe(201);
+      const arrange = round.questions[8];
+      const sentence = arrange.answer.map((i: number) => arrange.question.tokens[i]).join(' ');
+      expect(generate.mock.calls[2][0]).toContain('<dap_an_dung>' + sentence + '</dap_an_dung>');
+    } finally {
+      explainer.generate = original;
+    }
     expect(review.body.map((item: { index: number }) => item.index)).toEqual(
       Array.from({ length: 60 }, (_, index) => index),
     );

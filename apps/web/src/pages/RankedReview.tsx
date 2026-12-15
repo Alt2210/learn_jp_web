@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { RankedAnswer, RankedQuestion, RankedReviewItem } from '@learnjp/shared';
 import { api } from '../api';
 import { GameButton, Paper } from '../components/ui';
+import AiExplain from '../features/activities/AiExplain';
 
 const sections: Record<RankedQuestion['kind'], string> = {
   'reading-kana': 'Cách đọc Kanji',
@@ -19,7 +20,7 @@ function answerText(question: RankedQuestion, answer: RankedAnswer): string {
   return String(answer);
 }
 
-function ReviewCard({ item }: { item: RankedReviewItem }) {
+function ReviewCard({ item, matchId }: { item: RankedReviewItem; matchId: string }) {
   const { number, question, submitted, expected, correct, points } = item;
   const options = 'options' in question ? question.options : null;
   const selectedOption =
@@ -96,6 +97,7 @@ function ReviewCard({ item }: { item: RankedReviewItem }) {
           </dd>
         </dl>
       )}
+      {!correct && <AiExplain matchId={matchId} index={item.index} />}
     </article>
   );
 }
@@ -152,7 +154,7 @@ export default function RankedReview({ id, backToLobby }: { id: string; backToLo
         ) : null}
       </Paper>
       {items?.map((item) => (
-        <ReviewCard key={item.index} item={item} />
+        <ReviewCard key={item.index} item={item} matchId={id} />
       ))}
     </>
   );

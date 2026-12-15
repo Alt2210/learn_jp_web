@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { rankedLeaderboardPageSize } from '@learnjp/shared';
 import { SessionGuard, type UserRequest } from '../auth';
 import { RankedService } from '../ranked/ranked.service';
+import { ExplainService } from '../explain';
 
 const responseSchema = z.object({
   index: z.number().int().nonnegative(),
@@ -43,7 +44,10 @@ const leaderboardQuery = z.object({
 @Controller('api/ranked')
 @UseGuards(SessionGuard)
 export class RankedController {
-  constructor(@Inject(RankedService) private readonly ranked: RankedService) {}
+  constructor(
+    @Inject(RankedService) private readonly ranked: RankedService,
+    @Inject(ExplainService) private readonly explainer: ExplainService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
@@ -97,6 +101,13 @@ export class RankedController {
   answer(@Req() req: UserRequest, @Param('id') id: string, @Body() body: unknown) {
     const { index, answer, questionToken } = responseSchema.parse(body);
     return this.ranked.answer(req.user.id, z.uuid().parse(id), index, answer, questionToken);
+  }
+
+  @Post('matches/:id/explain')
+  async explain(@Req() req: UserRequest, @Param('id') id: string, @Body() body: unknown) {
+    const { index } = z.object({ index: z.number().int().nonnegative() }).parse(body);
+    const items = await this.ranked.review(req.user.id, z.uuid().parse(id));
+    return this.explainer.explainRanked(req.user.id, items[index]);
   }
 
   @Get('matches/:id/review')

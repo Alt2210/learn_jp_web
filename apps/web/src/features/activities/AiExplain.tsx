@@ -3,17 +3,20 @@ import { api, useApp } from '../../api';
 
 const RETRY_DELAY_MS = 2000;
 
-/** Asks the server for an AI explanation of one wrong answer in a game session. */
-export default function AiExplain({ sessionId, index }: { sessionId: string; index: number }) {
+type Props = { index: number } & ({ sessionId: string } | { matchId: string });
+
+export default function AiExplain(props: Props) {
+  const path =
+    'matchId' in props ? '/ranked/matches/' + props.matchId : '/sessions/' + props.sessionId;
   const [text, setText] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [upgrade, setUpgrade] = useState(false);
   const email = useApp((s) => s.user?.email);
   const request = () =>
-    api<{ text: string }>('/sessions/' + sessionId + '/explain', {
+    api<{ text: string }>(path + '/explain', {
       method: 'POST',
-      body: JSON.stringify({ index }),
+      body: JSON.stringify({ index: props.index }),
     });
   const load = async () => {
     setBusy(true);
@@ -52,8 +55,11 @@ export default function AiExplain({ sessionId, index }: { sessionId: string; ind
     );
   return (
     <div className="f-ai-explain-action">
-      <button className="f-text-button" onClick={load} disabled={busy}>
-        {busy ? 'Đang hỏi AI…' : '🤖 Giải thích chi tiết'}
+      <button type="button" className="f-text-button" onClick={load} disabled={busy}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C13.5 8.5 15.5 10.5 24 12C15.5 13.5 13.5 15.5 12 24C10.5 15.5 8.5 13.5 0 12C8.5 10.5 10.5 8.5 12 0Z" />
+        </svg>
+        {busy ? 'Đang hỏi AI…' : 'Giải thích chi tiết'}
       </button>
       {error && <p className="f-ai-explain-error">{error}</p>}
     </div>
