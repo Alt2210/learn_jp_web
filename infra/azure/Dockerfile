@@ -15,6 +15,7 @@ RUN npm run build:api && npm prune --omit=dev --no-audit --no-fund
 FROM node:22-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/ ./
+COPY scripts/ranked-listening*.json scripts/
 COPY apps/web/public/assets/fonts/NotoSansJP-Regular.ttf apps/web/public/assets/fonts/
 RUN mkdir -p .local/uploads && chown node:node .local/uploads
 USER node

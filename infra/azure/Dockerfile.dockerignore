@@ -5,6 +5,7 @@
 !apps/api/package.json
 !apps/api/tsconfig.json
 !apps/api/src/**
+!scripts/ranked-listening*.json
 !apps/web/package.json
 !apps/web/public/assets/fonts/NotoSansJP-Regular.ttf
 !packages/shared/package.json

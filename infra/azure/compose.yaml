@@ -53,6 +53,18 @@ services:
       HOST: 0.0.0.0
       PORT: '3001'
       WEB_ORIGIN: ${WEB_ORIGIN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      GEMINI_API_KEY_2: ${GEMINI_API_KEY_2:-}
+      GEMINI_API_KEY_3: ${GEMINI_API_KEY_3:-}
+      GEMINI_API_KEY_4: ${GEMINI_API_KEY_4:-}
+      GEMINI_API_KEY_5: ${GEMINI_API_KEY_5:-}
+      GEMINI_API_KEY_6: ${GEMINI_API_KEY_6:-}
+      GEMINI_API_KEY_7: ${GEMINI_API_KEY_7:-}
+      GEMINI_API_KEY_8: ${GEMINI_API_KEY_8:-}
+      GEMINI_API_KEY_9: ${GEMINI_API_KEY_9:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AI_FREE_LIMIT: ${AI_FREE_LIMIT:-2}
       MONGODB_URI: mongodb://mongo:27017/learnjp_demo?replicaSet=rs0
       MONGODB_DB_NAME: learnjp_demo
     healthcheck:
